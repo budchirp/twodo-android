@@ -26,17 +26,15 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
       - name: Decode signing keystore
         env:
           ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
-        run: |
-          if [ -z "$ANDROID_SIGNING_KEY" ]; then
-            echo "Error: ANDROID_SIGNING_KEY secret is missing or empty."
-            exit 1
-          fi
-          echo "$ANDROID_SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+        run: echo "$ANDROID_SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/release.keystore"
 
-      - name: Build release APK
+      - name: Build APK
         env:
           ANDROID_STORE_FILE: ${{ runner.temp }}/release.keystore
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
@@ -46,9 +44,9 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleRelease --stacktrace
 
-      - name: Upload release APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: twodo-release-apk
+          name: twodo.apk
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error

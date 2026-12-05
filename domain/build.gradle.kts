@@ -6,10 +6,16 @@ plugins {
 
 android {
     namespace = "dev.cankolay.twodo.android.domain"
-    compileSdk =
-        libs.versions.compileSdk
-            .get()
-            .toInt()
+    
+    compileSdk {
+        version = release(
+            version = libs.versions.compileSdk
+                .get()
+                .toInt()
+        ) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         minSdk =
