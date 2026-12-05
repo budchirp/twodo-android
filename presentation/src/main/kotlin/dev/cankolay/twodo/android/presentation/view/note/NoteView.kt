@@ -25,7 +25,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.presentation.R
 import dev.cankolay.twodo.android.presentation.composable.ErrorCard
 import dev.cankolay.twodo.android.presentation.composable.app.AppIconButton
@@ -36,9 +35,11 @@ import dev.cankolay.twodo.android.presentation.composable.app.layout.AppPane
 import dev.cankolay.twodo.android.presentation.composable.app.layout.EditorLayout
 import dev.cankolay.twodo.android.presentation.composition.LocalNotesLayout
 import dev.cankolay.twodo.android.presentation.core.HandleNavigation
+import dev.cankolay.twodo.android.presentation.core.OperationState
 import dev.cankolay.twodo.android.presentation.navigation.route.Route
 import dev.cankolay.twodo.android.presentation.viewmodel.note.NoteEditorUiState
 import dev.cankolay.twodo.android.presentation.viewmodel.note.NoteEditorViewModel
+import dev.cankolay.twodo.android.presentation.viewmodel.note.NoteSheet
 
 @Composable
 fun NoteView(
@@ -55,7 +56,7 @@ fun NoteView(
 
     HandleNavigation(
         result =
-            Unit.takeIf { state.close is ApiResult.Success || state.delete is ApiResult.Success }
+            Unit.takeIf { state.close.succeeded || state.delete.succeeded }
     ) {
         onBack()
     }
@@ -66,42 +67,46 @@ fun NoteView(
 
     LaunchedEffect(close) { if (close) viewModel?.close() }
 
-    LaunchedEffect(state.close, state.validate) {
+    LaunchedEffect(state.close, state.titleRequired) {
         if (
-            state.close is ApiResult.Failure ||
-            (state.validate && state.draft?.title.isNullOrBlank())
+            state.close is OperationState.Failure ||
+            state.titleRequired
         )
             navigation?.cancel()
     }
 
+    val actions = NoteActions(
+        onRetry = { if (id != null) viewModel?.load(id = id, forceRefresh = true) },
+        onBack = {
+            if (
+                navigation?.isExpanded == true &&
+                navigation.isFullscreen &&
+                navigation.hasListPane
+            ) {
+                navigation.toggle()
+            } else viewModel?.close()
+        },
+        onToggle = { navigation?.toggle() },
+        onTitleChange = { viewModel?.updateTitle(title = it) },
+        onContentChange = { viewModel?.updateContent(content = it) },
+        onOpenActions = { viewModel?.openActions() },
+        onDismissSheet = { viewModel?.dismiss() },
+        onRequestDelete = { viewModel?.askDelete() },
+        onDelete = { viewModel?.delete() },
+        onSave = { viewModel?.submit() },
+    )
+
+    BackHandler(enabled = visible && (id != null || creating)) {
+        if (state.sheet != null) actions.onDismissSheet() else actions.onBack()
+    }
+
     NoteContent(
         state = state,
-        actions =
-            NoteActions(
-                onRetry = { if (id != null) viewModel?.load(id = id, forceRefresh = true) },
-                onBack = {
-                    if (
-                        navigation?.isExpanded == true &&
-                        navigation.isFullscreen &&
-                        navigation.hasListPane
-                    ) {
-                        navigation.toggle()
-                    } else viewModel?.close()
-                },
-                onToggle = { navigation?.toggle() },
-                onTitleChange = { viewModel?.updateTitle(title = it) },
-                onContentChange = { viewModel?.updateContent(content = it) },
-                onOpenActions = { viewModel?.openActions() },
-                onDismissSheet = { viewModel?.dismiss() },
-                onRequestDelete = { viewModel?.askDelete() },
-                onDelete = { viewModel?.delete() },
-                onSave = { viewModel?.submit() },
-            ),
+        actions = actions,
         layout =
             NoteLayout(
                 id = id,
                 creating = creating,
-                visible = visible && (id != null || creating),
                 isExpanded = navigation?.isExpanded == true,
                 isFullscreen = navigation?.isFullscreen == true,
             ),
@@ -109,7 +114,7 @@ fun NoteView(
 }
 
 @Composable
-private fun NoteContent(state: NoteEditorUiState, layout: NoteLayout, actions: NoteActions) {
+internal fun NoteContent(state: NoteEditorUiState, layout: NoteLayout, actions: NoteActions) {
     NoteTransition(id = layout.id, detail = true, modifier = Modifier.fillMaxSize()) {
         NoteEditorContent(state = state, layout = layout, actions = actions)
     }
@@ -117,22 +122,10 @@ private fun NoteContent(state: NoteEditorUiState, layout: NoteLayout, actions: N
 
 @Composable
 private fun NoteEditorContent(state: NoteEditorUiState, layout: NoteLayout, actions: NoteActions) {
-    val draft = state.draft ?: state.note
-    val readOnly =
-        state.close == ApiResult.Loading ||
-                state.delete == ApiResult.Loading ||
-                (state.creating && state.save == ApiResult.Loading)
-    val canEdit = !readOnly && draft != null
+    val draft = state.displayedDraft
     val focus = LocalFocusManager.current
-    val fields = (state.save as? ApiResult.Failure)?.error?.fieldErrors.orEmpty()
-    val titleError =
-        if (state.validate && draft?.title.isNullOrBlank()) {
-            stringResource(id = R.string.title_required)
-        } else fields.firstOrNull { it.field == "title" }?.messages?.joinToString(separator = "\n")
-
-    BackHandler(enabled = layout.visible) {
-        if (state.showActions || state.showDelete) actions.onDismissSheet() else actions.onBack()
-    }
+    val titleError = if (state.titleRequired) stringResource(R.string.title_required)
+    else state.save.fieldError("title")
 
     AppPane(modifier = Modifier.fillMaxSize()) {
         if (layout.id == null && !layout.creating) {
@@ -155,7 +148,7 @@ private fun NoteEditorContent(state: NoteEditorUiState, layout: NoteLayout, acti
                         onValueChange = actions.onTitleChange,
                         label = stringResource(id = R.string.title),
                         style = MaterialTheme.typography.headlineSmall,
-                        enabled = canEdit,
+                        enabled = state.canEdit,
                         errorMessage = titleError,
                         minLines = 1,
                         maxLines = 1,
@@ -170,11 +163,11 @@ private fun NoteEditorContent(state: NoteEditorUiState, layout: NoteLayout, acti
                     stringResource(id = if (layout.creating) R.string.create else R.string.save),
                 actionsLabel = stringResource(id = R.string.note_actions),
                 onOpenActions = actions.onOpenActions,
-                canEdit = canEdit && state.save != ApiResult.Loading,
+                canEdit = state.canSave,
                 isLoading =
-                    state.load == ApiResult.Loading ||
-                            state.save == ApiResult.Loading ||
-                            state.close == ApiResult.Loading,
+                    state.load.isLoading ||
+                            state.save.isLoading ||
+                            state.close.isLoading,
                 showActions = state.note != null,
                 trailingContent = {
                     if (layout.isExpanded) {
@@ -189,7 +182,7 @@ private fun NoteEditorContent(state: NoteEditorUiState, layout: NoteLayout, acti
                                         else R.string.enter_fullscreen
                                 ),
                             onClick = actions.onToggle,
-                            enabled = !readOnly,
+                            enabled = !state.readOnly,
                         )
                     }
                 },
@@ -206,7 +199,7 @@ private fun NoteEditorContent(state: NoteEditorUiState, layout: NoteLayout, acti
                             verticalArrangement = Arrangement.spacedBy(space = 16.dp),
                         ) {
                             val load = state.load
-                            if (load is ApiResult.Failure) {
+                            if (load is OperationState.Failure) {
                                 ErrorCard(
                                     modifier = Modifier.padding(horizontal = 16.dp),
                                     error = load.error.message,
@@ -215,7 +208,7 @@ private fun NoteEditorContent(state: NoteEditorUiState, layout: NoteLayout, acti
                             }
 
                             val save = state.save
-                            if (save is ApiResult.Failure) {
+                            if (save is OperationState.Failure) {
                                 ErrorCard(
                                     modifier = Modifier.padding(horizontal = 16.dp),
                                     error = save.error.message,
@@ -231,7 +224,7 @@ private fun NoteEditorContent(state: NoteEditorUiState, layout: NoteLayout, acti
                                             .fillMaxSize()
                                             .padding(horizontal = 16.dp),
                                     markdown = draft.content,
-                                    readOnly = !canEdit,
+                                    readOnly = !state.canEdit,
                                     onContentChange = actions.onContentChange,
                                 )
                             }
@@ -242,12 +235,13 @@ private fun NoteEditorContent(state: NoteEditorUiState, layout: NoteLayout, acti
         }
     }
 
-    if (state.showActions && state.note != null) {
-        NoteActionsSheet(state = state, actions = actions)
-    }
+    when (state.sheet) {
+        NoteSheet.Actions -> if (state.note != null) {
+            NoteActionsSheet(state = state, actions = actions)
+        }
 
-    if (state.showDelete) {
-        DeleteNoteSheet(result = state.delete, actions = actions)
+        NoteSheet.Delete -> DeleteNoteSheet(result = state.delete, actions = actions)
+        null -> Unit
     }
 }
 
@@ -267,7 +261,6 @@ internal data class NoteActions(
 internal data class NoteLayout(
     val id: String?,
     val creating: Boolean,
-    val visible: Boolean,
     val isExpanded: Boolean,
     val isFullscreen: Boolean,
 )

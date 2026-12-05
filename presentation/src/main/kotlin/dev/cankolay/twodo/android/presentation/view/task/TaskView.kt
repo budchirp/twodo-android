@@ -26,8 +26,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicColorScheme
-import dev.cankolay.twodo.android.domain.model.api.ApiResult
-import dev.cankolay.twodo.android.domain.model.api.task.TaskLimits
 import dev.cankolay.twodo.android.presentation.R
 import dev.cankolay.twodo.android.presentation.composable.ErrorCard
 import dev.cankolay.twodo.android.presentation.composable.app.EditorTextInput
@@ -35,6 +33,7 @@ import dev.cankolay.twodo.android.presentation.composable.app.ItemTransition
 import dev.cankolay.twodo.android.presentation.composable.app.layout.AppLazyColumn
 import dev.cankolay.twodo.android.presentation.composable.app.layout.EditorLayout
 import dev.cankolay.twodo.android.presentation.core.HandleNavigation
+import dev.cankolay.twodo.android.presentation.core.OperationState
 import dev.cankolay.twodo.android.presentation.navigation.route.Route
 import dev.cankolay.twodo.android.presentation.viewmodel.task.TaskEditorState
 import dev.cankolay.twodo.android.presentation.viewmodel.task.TaskUiState
@@ -47,7 +46,7 @@ fun TaskView(id: String?, onBack: () -> Unit, viewModel: TaskViewModel = hiltVie
     var showDelete by rememberSaveable { mutableStateOf(value = false) }
     var showActions by rememberSaveable { mutableStateOf(value = false) }
     val mutating =
-        state.editor.save == ApiResult.Loading || state.editor.delete == ApiResult.Loading
+        state.editor.save.isLoading || state.editor.delete.isLoading
 
     LaunchedEffect(id) { viewModel.initialize(id = id) }
     HandleNavigation(result = true.takeIf { state.finished }) { onBack() }
@@ -85,7 +84,7 @@ fun TaskView(id: String?, onBack: () -> Unit, viewModel: TaskViewModel = hiltVie
 }
 
 @Composable
-private fun TaskContent(state: TaskUiState, layout: TaskLayout, actions: TaskActions) {
+internal fun TaskContent(state: TaskUiState, layout: TaskLayout, actions: TaskActions) {
     val style = layout.id?.let { taskCardStyle(id = it) }
     TaskTheme(background = style?.background) {
         ItemTransition(
@@ -101,7 +100,7 @@ private fun TaskContent(state: TaskUiState, layout: TaskLayout, actions: TaskAct
             TaskActionsSheet(
                 state = state,
                 enabled =
-                    !state.editor.busy && (layout.id == null || state.editor.original != null),
+                    state.editor.canEdit(creating = layout.id == null),
                 actions = actions,
             )
         }
@@ -115,7 +114,7 @@ private fun TaskContent(state: TaskUiState, layout: TaskLayout, actions: TaskAct
 @Composable
 private fun TaskEditorContent(state: TaskUiState, layout: TaskLayout, actions: TaskActions) {
     val editor = state.editor
-    val canEdit = !editor.busy && (layout.id == null || editor.original != null)
+    val canEdit = editor.canEdit(creating = layout.id == null)
     val inset = Modifier.padding(horizontal = 16.dp)
 
     EditorLayout(
@@ -127,13 +126,13 @@ private fun TaskEditorContent(state: TaskUiState, layout: TaskLayout, actions: T
         actionsLabel = stringResource(id = R.string.task_actions),
         onOpenActions = actions.onOpenActions,
         canEdit = canEdit,
-        isLoading = editor.load == ApiResult.Loading || editor.save == ApiResult.Loading,
+        isLoading = editor.load.isLoading || editor.save.isLoading,
     ) {
         AppLazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
             val load = editor.load
             val save = editor.save
 
-            if (load is ApiResult.Failure) {
+            if (load is OperationState.Failure) {
                 item {
                     ErrorCard(
                         modifier = inset,
@@ -142,7 +141,7 @@ private fun TaskEditorContent(state: TaskUiState, layout: TaskLayout, actions: T
                     )
                 }
             }
-            if (save is ApiResult.Failure) {
+            if (save is OperationState.Failure) {
                 item {
                     ErrorCard(
                         modifier = inset,
@@ -167,16 +166,7 @@ private fun TaskEditorContent(state: TaskUiState, layout: TaskLayout, actions: T
 @Composable
 internal fun TaskEditorTitle(state: TaskEditorState, onTitle: (String) -> Unit, enabled: Boolean) {
     val focusManager = LocalFocusManager.current
-    val fields = (state.save as? ApiResult.Failure)?.error?.fieldErrors.orEmpty()
-    val titleError =
-        when {
-            state.validate && state.title.isBlank() -> stringResource(id = R.string.title_required)
-
-            state.titleLength > TaskLimits.TITLE -> stringResource(id = R.string.task_title_limit)
-
-            else ->
-                fields.firstOrNull { it.field == "title" }?.messages?.joinToString(separator = "\n")
-        }
+    val titleError = state.titleError?.let { stringResource(it) } ?: state.save.fieldError("title")
 
     EditorTextInput(
         value = state.title,
@@ -199,16 +189,8 @@ internal fun TaskEditorDescription(
     enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val fields = (state.save as? ApiResult.Failure)?.error?.fieldErrors.orEmpty()
-    val descriptionError =
-        if (state.descriptionLength > TaskLimits.DESCRIPTION) {
-            stringResource(id = R.string.task_description_limit)
-        } else {
-            fields
-                .firstOrNull { it.field == "description" }
-                ?.messages
-                ?.joinToString(separator = "\n")
-        }
+    val descriptionError = state.descriptionError?.let { stringResource(it) }
+        ?: state.save.fieldError("description")
 
     EditorTextInput(
         modifier = modifier,

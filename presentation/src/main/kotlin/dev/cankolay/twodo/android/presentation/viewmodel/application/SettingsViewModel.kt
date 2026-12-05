@@ -6,8 +6,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.cankolay.twodo.android.domain.model.application.SettingsState
 import dev.cankolay.twodo.android.domain.usecase.application.settings.GetSettingsStateUseCase
 import dev.cankolay.twodo.android.domain.usecase.application.settings.UpdateSettingsStateUseCase
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -18,20 +19,12 @@ data class SettingsUiState(
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val getSettings: GetSettingsStateUseCase,
+    getSettings: GetSettingsStateUseCase,
     private val updateSettings: UpdateSettingsStateUseCase,
-) :
-    ViewModel() {
-    private val _uiState = MutableStateFlow(SettingsUiState())
-    val uiState = _uiState.asStateFlow()
-
-    init {
-        viewModelScope.launch {
-            getSettings().collect { state ->
-                _uiState.value = SettingsUiState(settings = state, isLoading = false)
-            }
-        }
-    }
+) : ViewModel() {
+    val uiState = getSettings()
+        .map { SettingsUiState(settings = it, isLoading = false) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUiState())
 
     fun update(state: SettingsState) {
         viewModelScope.launch { updateSettings(state = state) }

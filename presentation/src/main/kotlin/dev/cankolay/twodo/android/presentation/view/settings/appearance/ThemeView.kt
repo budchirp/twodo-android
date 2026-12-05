@@ -25,13 +25,13 @@ fun ThemeView(settingsViewModel: SettingsViewModel = hiltViewModel()) {
 
     ThemeContent(
         state = state.settings,
-        actions = ThemeActions(onChange = settingsViewModel::update),
+        onChange = settingsViewModel::update,
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ThemeContent(state: SettingsState, actions: ThemeActions) {
+internal fun ThemeContent(state: SettingsState, onChange: (SettingsState) -> Unit) {
     AppLayout(route = Route.Theme) {
         AppLazyColumn {
             item {
@@ -51,7 +51,7 @@ private fun ThemeContent(state: SettingsState, actions: ThemeActions) {
                                 }
                         )
                     },
-                    onSelected = { theme -> actions.onChange(state.copy(theme = theme)) },
+                    onSelected = { theme -> onChange(state.copy(theme = theme)) },
                 )
             }
 
@@ -62,12 +62,10 @@ private fun ThemeContent(state: SettingsState, actions: ThemeActions) {
                     enabled = state.theme != Theme.LIGHT,
                     checked = state.theme != Theme.LIGHT && state.isAmoled,
                     onCheckedChange = { isAmoled: Boolean ->
-                        actions.onChange(state.copy(isAmoled = isAmoled))
+                        onChange(state.copy(isAmoled = isAmoled))
                     },
                 )
             }
         }
     }
 }
-
-internal data class ThemeActions(val onChange: (SettingsState) -> Unit)

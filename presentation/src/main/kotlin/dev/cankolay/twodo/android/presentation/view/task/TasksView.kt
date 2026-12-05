@@ -42,12 +42,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.domain.model.api.task.Task
 import dev.cankolay.twodo.android.presentation.R
 import dev.cankolay.twodo.android.presentation.composable.ErrorCard
@@ -57,6 +57,8 @@ import dev.cankolay.twodo.android.presentation.composable.app.SettingCard
 import dev.cankolay.twodo.android.presentation.composable.app.layout.AppLayout
 import dev.cankolay.twodo.android.presentation.composable.app.layout.AppRefreshableLazyColumn
 import dev.cankolay.twodo.android.presentation.composable.app.layout.AppTopAppBar
+import dev.cankolay.twodo.android.presentation.core.OperationState
+import dev.cankolay.twodo.android.presentation.motion.TaskGridResizeDurationMillis
 import dev.cankolay.twodo.android.presentation.navigation.route.Route
 import dev.cankolay.twodo.android.presentation.viewmodel.task.TasksUiState
 import dev.cankolay.twodo.android.presentation.viewmodel.task.TasksViewModel
@@ -83,7 +85,7 @@ fun TasksView(onTaskClick: (String?) -> Unit, viewModel: TasksViewModel = hiltVi
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TasksContent(state: TasksUiState, actions: TasksActions) {
+internal fun TasksContent(state: TasksUiState, actions: TasksActions) {
     AppLayout(
         route = Route.Tasks,
         topBar = { context ->
@@ -100,7 +102,7 @@ private fun TasksContent(state: TasksUiState, actions: TasksActions) {
         },
     ) {
         AppRefreshableLazyColumn(
-            isLoading = state.load == ApiResult.Loading || state.toggle == ApiResult.Loading,
+            isLoading = state.load.isLoading || state.toggle.isLoading,
             onRefresh = actions.onRefresh,
         ) {
             tasksList(state = state, actions = actions)
@@ -113,7 +115,7 @@ private fun LazyListScope.tasksList(state: TasksUiState, actions: TasksActions) 
     val toggle = state.toggle
     val tasks = state.tasks
 
-    if (load is ApiResult.Failure) {
+    if (load is OperationState.Failure) {
         item {
             ErrorCard(
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -123,7 +125,7 @@ private fun LazyListScope.tasksList(state: TasksUiState, actions: TasksActions) 
         }
     }
 
-    if (toggle is ApiResult.Failure) {
+    if (toggle is OperationState.Failure) {
         item {
             ErrorCard(
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -145,7 +147,7 @@ private fun LazyListScope.tasksList(state: TasksUiState, actions: TasksActions) 
             } else {
                 TaskGrid(
                     tasks = tasks,
-                    enabled = toggle != ApiResult.Loading,
+                    enabled = !toggle.isLoading,
                     actions =
                         TaskItemActions(
                             onTaskClick = actions.onTaskClick,
@@ -163,7 +165,9 @@ internal fun TaskGrid(tasks: List<Task>, enabled: Boolean, actions: TaskItemActi
         modifier =
             Modifier
                 .fillMaxWidth()
-                .animateContentSize(animationSpec = tween(durationMillis = 300))
+                .animateContentSize(
+                    animationSpec = tween(durationMillis = TaskGridResizeDurationMillis)
+                )
                 .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(space = 16.dp),
     ) {
@@ -282,46 +286,59 @@ private fun TaskCardContent(
 private fun TaskCardInfo(task: Task, style: TaskCardStyle) {
     Column(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .heightIn(min = 112.dp)
             .padding(all = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(space = 4.dp),
     ) {
-        Text(
-            text = task.title,
-            style = MaterialTheme.typography.titleMedium,
-            textDecoration = if (task.completed) TextDecoration.LineThrough else null,
-            color = style.foreground,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-        )
-
-        if (task.description.isNotBlank()) {
+        Column(verticalArrangement = Arrangement.spacedBy(space = 2.dp)) {
             Text(
-                text = task.description,
-                style = MaterialTheme.typography.bodyLarge,
-                color = style.foreground.copy(alpha = 0.85f),
-                maxLines = 4,
+                text = task.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                textDecoration = if (task.completed) TextDecoration.LineThrough else null,
+                color = style.foreground,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-        task.dueDate?.let { due ->
-            val today = LocalDate.now()
-            val formatted =
-                due.format(
-                    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-                        .withLocale(LocalLocale.current.platformLocale)
-                )
-            val label =
-                when {
-                    !task.completed && due < today ->
-                        stringResource(id = R.string.task_overdue_date, formatted)
 
-                    !task.completed && due == today -> stringResource(id = R.string.task_due_today)
-                    else -> formatted
-                }
-            Text(text = label, style = MaterialTheme.typography.labelMedium)
+            if (task.description.isNotBlank()) {
+                Text(
+                    text = task.description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = style.foreground.copy(alpha = 0.82f),
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
+
+        Spacer(modifier = Modifier.weight(weight = 1f))
+
+        task.dueDate?.let { due ->
+            Text(
+                text = TaskDueDateText(task = task, due = due),
+                style = MaterialTheme.typography.labelLarge,
+                color = style.foreground.copy(alpha = 0.9f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TaskDueDateText(task: Task, due: LocalDate): String {
+    val today = LocalDate.now()
+    val formatted =
+        due.format(
+            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                .withLocale(LocalLocale.current.platformLocale)
+        )
+
+    return when {
+        !task.completed && due < today ->
+            stringResource(id = R.string.task_overdue_date, formatted)
+
+        !task.completed && due == today -> stringResource(id = R.string.task_due_today)
+        else -> formatted
     }
 }
 

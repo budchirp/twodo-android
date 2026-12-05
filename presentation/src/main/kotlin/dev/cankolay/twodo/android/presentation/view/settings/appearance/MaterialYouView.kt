@@ -57,13 +57,13 @@ fun MaterialYouView(settingsViewModel: SettingsViewModel = hiltViewModel()) {
 
     MaterialYouContent(
         state = state.settings,
-        actions = MaterialYouActions(onChange = settingsViewModel::update),
+        onChange = settingsViewModel::update,
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MaterialYouContent(state: SettingsState, actions: MaterialYouActions) {
+internal fun MaterialYouContent(state: SettingsState, onChange: (SettingsState) -> Unit) {
     val colorsPerPage = 4
     val pagerState = rememberPagerState { (ColorList.size + colorsPerPage - 1) / colorsPerPage }
 
@@ -75,7 +75,7 @@ private fun MaterialYouContent(state: SettingsState, actions: MaterialYouActions
                     title = stringResource(id = R.string.material_you),
                     checked = state.materialYou != MaterialYou.OFF,
                     onCheckedChange = { materialYou: Boolean ->
-                        actions.onChange(
+                        onChange(
                             state.copy(
                                 materialYou =
                                     if (materialYou) MaterialYou.SEED(color = ColorList.first())
@@ -108,7 +108,7 @@ private fun MaterialYouContent(state: SettingsState, actions: MaterialYouActions
                                             state.materialYou.color == ColorList[index],
                                 color = ColorList[index],
                                 onClick = {
-                                    actions.onChange(
+                                    onChange(
                                         state.copy(
                                             materialYou = MaterialYou.SEED(color = ColorList[index])
                                         )
@@ -142,7 +142,7 @@ private fun MaterialYouContent(state: SettingsState, actions: MaterialYouActions
                     enabled = isEnabled,
                     checked = isEnabled && state.materialYou is MaterialYou.WALLPAPER,
                     onCheckedChange = { useWallpaperColors: Boolean ->
-                        actions.onChange(
+                        onChange(
                             state.copy(
                                 materialYou =
                                     if (useWallpaperColors) MaterialYou.WALLPAPER
@@ -226,5 +226,3 @@ private fun RowScope.ColorButton(
         }
     }
 }
-
-internal data class MaterialYouActions(val onChange: (SettingsState) -> Unit)

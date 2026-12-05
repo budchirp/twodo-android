@@ -6,12 +6,25 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+val signingStoreFile = System.getenv("ANDROID_STORE_FILE")
+val signingStorePassword = System.getenv("ANDROID_STORE_PASSWORD")
+
+val signingKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+val signingKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+
+
 android {
     namespace = "dev.cankolay.twodo.android"
-    compileSdk =
-        libs.versions.compileSdk
-            .get()
-            .toInt()
+
+    compileSdk {
+        version = release(
+            version = libs.versions.compileSdk
+                .get()
+                .toInt()
+        ) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "dev.cankolay.app.android"
@@ -31,10 +44,19 @@ android {
 
     signingConfigs {
         named("debug") {
-            storeFile = rootProject.file("app-key.keystore")
+            storeFile = rootProject.file("debug.keystore")
             storePassword = "android"
             keyAlias = "android"
             keyPassword = "android"
+        }
+
+        create("release") {
+            if (!signingStoreFile.isNullOrBlank()) {
+                storeFile = file(signingStoreFile)
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
+            }
         }
     }
 
@@ -44,7 +66,7 @@ android {
             isShrinkResources = true
             isDebuggable = false
 
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
 
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

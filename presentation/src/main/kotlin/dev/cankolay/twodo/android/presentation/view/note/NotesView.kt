@@ -18,7 +18,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.domain.model.api.note.Note
 import dev.cankolay.twodo.android.presentation.R
 import dev.cankolay.twodo.android.presentation.composable.ErrorCard
@@ -30,6 +29,7 @@ import dev.cankolay.twodo.android.presentation.composable.app.layout.AppLayout
 import dev.cankolay.twodo.android.presentation.composable.app.layout.AppRefreshableLazyColumn
 import dev.cankolay.twodo.android.presentation.composable.app.layout.AppTopAppBar
 import dev.cankolay.twodo.android.presentation.composition.LocalNotesLayout
+import dev.cankolay.twodo.android.presentation.core.OperationState
 import dev.cankolay.twodo.android.presentation.navigation.route.Route
 import dev.cankolay.twodo.android.presentation.viewmodel.note.NotesUiState
 import dev.cankolay.twodo.android.presentation.viewmodel.note.NotesViewModel
@@ -59,7 +59,7 @@ fun NotesView(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun NotesContent(state: NotesUiState, selected: String?, actions: NotesActions) {
+internal fun NotesContent(state: NotesUiState, selected: String?, actions: NotesActions) {
     AppLayout(
         route = Route.Notes,
         topBar = { context ->
@@ -77,7 +77,7 @@ private fun NotesContent(state: NotesUiState, selected: String?, actions: NotesA
         },
     ) {
         AppRefreshableLazyColumn(
-            isLoading = state.load == ApiResult.Loading,
+            isLoading = state.load.isLoading,
             onRefresh = actions.onRefresh,
         ) {
             notesList(
@@ -92,11 +92,11 @@ private fun NotesContent(state: NotesUiState, selected: String?, actions: NotesA
 
 internal fun LazyListScope.notesList(
     notes: List<Note>?,
-    load: ApiResult<Unit>?,
+    load: OperationState,
     selectedId: String? = null,
     actions: NotesActions,
 ) {
-    if (load is ApiResult.Failure) {
+    if (load is OperationState.Failure) {
         item {
             ErrorCard(
                 modifier = Modifier.padding(horizontal = 16.dp),

@@ -11,12 +11,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,7 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.domain.model.api.invite.InviteAction
 import dev.cankolay.twodo.android.domain.model.api.invite.InviteStatus
 import dev.cankolay.twodo.android.domain.model.api.invite.InviteType
@@ -35,6 +31,7 @@ import dev.cankolay.twodo.android.presentation.composable.app.AppIconButton
 import dev.cankolay.twodo.android.presentation.composable.app.Icon
 import dev.cankolay.twodo.android.presentation.composable.app.SettingItem
 import dev.cankolay.twodo.android.presentation.composable.app.SettingsGroup
+import dev.cankolay.twodo.android.presentation.core.OperationState
 import dev.cankolay.twodo.android.presentation.navigation.route.Route
 import dev.cankolay.twodo.android.presentation.viewmodel.invite.CoupleSetupUiState
 import dev.cankolay.twodo.android.presentation.viewmodel.invite.CoupleSetupViewModel
@@ -42,10 +39,6 @@ import dev.cankolay.twodo.android.presentation.viewmodel.invite.CoupleSetupViewM
 @Composable
 fun CoupleSetupView(onLogout: () -> Unit, viewModel: CoupleSetupViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-
-    LaunchedEffect(key1 = state.result) {
-        if (state.result is ApiResult.Success) viewModel.dismiss()
-    }
 
     CoupleSetupContent(
         state = state,
@@ -65,17 +58,16 @@ fun CoupleSetupView(onLogout: () -> Unit, viewModel: CoupleSetupViewModel = hilt
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun CoupleSetupContent(state: CoupleSetupUiState, actions: CoupleSetupActions) {
+internal fun CoupleSetupContent(state: CoupleSetupUiState, actions: CoupleSetupActions) {
     OnboardingLayout(
         route = Route.CoupleSetup,
         title = stringResource(id = R.string.couple_setup_title),
         description = stringResource(id = R.string.couple_setup_desc),
         isLoading =
-            state.userLoad == ApiResult.Loading ||
-                    state.invitesLoad == ApiResult.Loading ||
-                    state.action == ApiResult.Loading,
+            state.userLoad.isLoading ||
+                    state.invitesLoad.isLoading ||
+                    state.action.isLoading,
         onRefresh = actions.onRefresh,
         actions = {
             OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = actions.onLogout) {
@@ -91,7 +83,7 @@ private fun CoupleSetupContent(state: CoupleSetupUiState, actions: CoupleSetupAc
         },
         lazyContent = {
             val userLoad = state.userLoad
-            if (userLoad is ApiResult.Failure) {
+            if (userLoad is OperationState.Failure) {
                 item {
                     ErrorCard(
                         modifier = Modifier.padding(horizontal = 16.dp),
@@ -101,7 +93,7 @@ private fun CoupleSetupContent(state: CoupleSetupUiState, actions: CoupleSetupAc
                 }
             }
             val invitesLoad = state.invitesLoad
-            if (invitesLoad is ApiResult.Failure) {
+            if (invitesLoad is OperationState.Failure) {
                 item {
                     ErrorCard(
                         modifier = Modifier.padding(horizontal = 16.dp),
@@ -111,7 +103,7 @@ private fun CoupleSetupContent(state: CoupleSetupUiState, actions: CoupleSetupAc
                 }
             }
             val action = state.action
-            if (action is ApiResult.Failure) {
+            if (action is OperationState.Failure) {
                 item {
                     ErrorCard(
                         modifier = Modifier.padding(horizontal = 16.dp),
@@ -172,14 +164,14 @@ private fun CoupleSetupContent(state: CoupleSetupUiState, actions: CoupleSetupAc
                                                             InviteAction.Reject,
                                                         )
                                                     },
-                                                    enabled = state.action != ApiResult.Loading,
+                                                    enabled = !state.action.isLoading,
                                                 )
 
                                                 AppIconButton(
                                                     icon = Icons.Default.Check,
                                                     contentDescription =
                                                         stringResource(id = R.string.accept_invite),
-                                                    enabled = state.action != ApiResult.Loading,
+                                                    enabled = !state.action.isLoading,
                                                     onClick = {
                                                         actions.onHandleInvite(
                                                             invite.id,
@@ -226,8 +218,8 @@ private fun CoupleSetupContent(state: CoupleSetupUiState, actions: CoupleSetupAc
             }
         },
     ) {
-        if (state.showForm) {
-            InvitePartnerSheet(state = state, actions = actions)
+        state.username?.let { username ->
+            InvitePartnerSheet(username = username, result = state.result, actions = actions)
         }
     }
 }

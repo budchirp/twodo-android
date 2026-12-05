@@ -17,8 +17,6 @@ data class ApiFailure(
 )
 
 sealed interface ApiResult<out T> {
-    data object Loading : ApiResult<Nothing>
-
     data class Success<T>(val data: T) : ApiResult<T>
 
     data class Failure(val error: ApiFailure) : ApiResult<Nothing>
@@ -26,8 +24,6 @@ sealed interface ApiResult<out T> {
 
 fun <T, R> ApiResult<T>.map(transform: (T) -> R): ApiResult<R> =
     when (this) {
-        ApiResult.Loading -> ApiResult.Loading
-
         is ApiResult.Success -> ApiResult.Success(data = transform(data))
 
         is ApiResult.Failure -> this

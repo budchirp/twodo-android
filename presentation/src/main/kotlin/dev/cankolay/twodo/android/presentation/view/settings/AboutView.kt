@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -27,24 +27,32 @@ import dev.cankolay.twodo.android.presentation.navigation.route.Route
 @Composable
 fun AboutView() {
     val handler = LocalUriHandler.current
-    AboutContent(actions = AboutActions(onOpenUri = handler::openUri))
+    AboutContent(onOpenUri = handler::openUri)
 }
 
 @Composable
-private fun AboutContent(actions: AboutActions) {
+private fun AboutContent(onOpenUri: (String) -> Unit) {
     AppLayout(route = Route.About) {
         AppLazyColumn {
-            item { AppInfoCard(modifier = Modifier.padding(horizontal = 16.dp), actions = actions) }
+            item {
+                AppInfoCard(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    onOpenUri = onOpenUri,
+                )
+            }
 
             item {
-                DeveloperCard(modifier = Modifier.padding(horizontal = 16.dp), actions = actions)
+                DeveloperCard(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    onOpenUri = onOpenUri,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun AppInfoCard(modifier: Modifier, actions: AboutActions) {
+private fun AppInfoCard(modifier: Modifier, onOpenUri: (String) -> Unit) {
     val context = LocalContext.current
     val url = stringResource(id = R.string.app_github)
 
@@ -75,8 +83,7 @@ private fun AppInfoCard(modifier: Modifier, actions: AboutActions) {
                 ),
                 SettingItem(
                     title = stringResource(id = R.string.about_view_on, "GitHub"),
-                    description = stringResource(id = R.string.about_view_on_desc, "GitHub"),
-                    onClick = { actions.onOpenUri(url) },
+                    onClick = { onOpenUri(url) },
                     leadingContent = { Icon(icon = painterResource(id = R.drawable.ic_github)) },
                 ),
             ),
@@ -84,7 +91,7 @@ private fun AppInfoCard(modifier: Modifier, actions: AboutActions) {
 }
 
 @Composable
-private fun DeveloperCard(modifier: Modifier, actions: AboutActions) {
+private fun DeveloperCard(modifier: Modifier, onOpenUri: (String) -> Unit) {
     val website = stringResource(id = R.string.dev_website)
     val github = stringResource(id = R.string.dev_github)
 
@@ -94,18 +101,14 @@ private fun DeveloperCard(modifier: Modifier, actions: AboutActions) {
             listOf(
                 SettingItem(
                     title = stringResource(id = R.string.dev_name),
-                    description = "@" + stringResource(id = R.string.dev_username),
-                    onClick = { actions.onOpenUri(website) },
-                    leadingContent = { Icon(icon = Icons.Default.Person) },
+                    onClick = { onOpenUri(website) },
+                    leadingContent = { Icon(icon = Icons.Default.Public) },
                 ),
                 SettingItem(
                     title = stringResource(id = R.string.about_follow_on, "GitHub"),
-                    description = stringResource(id = R.string.about_follow_on_desc, "GitHub"),
-                    onClick = { actions.onOpenUri(github) },
+                    onClick = { onOpenUri(github) },
                     leadingContent = { Icon(icon = painterResource(id = R.drawable.ic_github)) },
                 ),
             ),
     )
 }
-
-internal data class AboutActions(val onOpenUri: (String) -> Unit)

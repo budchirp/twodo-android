@@ -40,6 +40,7 @@ fun AppLayout(
         AppTopAppBar(context = context)
     },
     bottomBar: @Composable () -> Unit = {},
+    windowInsets: WindowInsets = WindowInsets.systemBars.only(sides = WindowInsetsSides.Top),
     content: @Composable () -> Unit,
 ) {
     val context =
@@ -68,7 +69,7 @@ fun AppLayout(
             topBar(context)
         },
         bottomBar = { bottomBar() },
-        contentWindowInsets = WindowInsets.systemBars.only(sides = WindowInsetsSides.Top),
+        contentWindowInsets = windowInsets,
         containerColor = context.background,
     ) { innerPadding ->
         Column(

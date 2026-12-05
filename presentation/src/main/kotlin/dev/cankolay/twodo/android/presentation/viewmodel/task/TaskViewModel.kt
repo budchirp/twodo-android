@@ -3,17 +3,20 @@ package dev.cankolay.twodo.android.presentation.viewmodel.task
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.cankolay.twodo.android.domain.model.api.ApiResult
-import dev.cankolay.twodo.android.domain.model.api.map
 import dev.cankolay.twodo.android.domain.model.api.task.FieldChange
+import dev.cankolay.twodo.android.domain.model.application.SessionOwner
 import dev.cankolay.twodo.android.domain.model.application.SessionState
+import dev.cankolay.twodo.android.domain.model.application.sessionOwner
 import dev.cankolay.twodo.android.domain.usecase.api.couple.GetCoupleUseCase
 import dev.cankolay.twodo.android.domain.usecase.api.task.CreateTaskUseCase
 import dev.cankolay.twodo.android.domain.usecase.api.task.DeleteTaskUseCase
 import dev.cankolay.twodo.android.domain.usecase.api.task.GetTaskUseCase
 import dev.cankolay.twodo.android.domain.usecase.api.task.UpdateTaskUseCase
 import dev.cankolay.twodo.android.domain.usecase.application.session.ObserveSessionUseCase
-import dev.cankolay.twodo.android.domain.usecase.application.session.RefreshSessionUseCase
+import dev.cankolay.twodo.android.domain.usecase.application.session.ReconcileMembershipUseCase
 import dev.cankolay.twodo.android.presentation.core.BaseViewModel
+import dev.cankolay.twodo.android.presentation.core.OperationState
+import dev.cankolay.twodo.android.presentation.core.toOperationState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -27,7 +30,7 @@ class TaskViewModel @Inject constructor(
     private val updateTask: UpdateTaskUseCase,
     private val deleteTask: DeleteTaskUseCase,
     private val getCouple: GetCoupleUseCase,
-    private val refreshSession: RefreshSessionUseCase,
+    private val reconcileMembership: ReconcileMembershipUseCase,
     observeSession: ObserveSessionUseCase,
 ) : BaseViewModel<TaskUiState>(initialState = TaskUiState()) {
     private var initialized = false
@@ -35,19 +38,13 @@ class TaskViewModel @Inject constructor(
     private var loadJob: Job? = null
     private var membersJob: Job? = null
     private var mutationJob: Job? = null
-    private var owner: Triple<String, String?, List<String>>? = null
+    private var owner: SessionOwner? = null
 
     init {
         viewModelScope.launch {
             observeSession().collect { session ->
                 val user = (session as? SessionState.Active)?.user
-                val next = user?.let {
-                    Triple(
-                        it.id,
-                        it.couple?.id,
-                        it.couple?.users.orEmpty().map { member -> member.id }.sorted()
-                    )
-                }
+                val next = user?.sessionOwner
 
                 if (owner != null && next != owner) {
                     loadJob?.cancel()
@@ -78,14 +75,14 @@ class TaskViewModel @Inject constructor(
 
     fun loadMembers() {
         if (membersJob?.isActive == true) return
-        _uiState.update { it.copy(membersLoad = ApiResult.Loading) }
+        _uiState.update { it.copy(membersLoad = OperationState.Loading) }
 
         membersJob = viewModelScope.launch {
             val result = getCouple()
             _uiState.update {
                 it.copy(
                     members = if (result is ApiResult.Success) result.data.users else it.members,
-                    membersLoad = result.map { },
+                    membersLoad = result.toOperationState(),
                 )
             }
             reconcileMembership(result = result)
@@ -95,44 +92,32 @@ class TaskViewModel @Inject constructor(
     fun load() {
         val taskId = id ?: return
         if (loadJob?.isActive == true || uiState.value.editor.busy) return
-        _uiState.update { it.copy(editor = it.editor.copy(load = ApiResult.Loading)) }
+        _uiState.update { it.copy(editor = it.editor.copy(load = OperationState.Loading)) }
 
         loadJob = viewModelScope.launch {
-            val before = uiState.value.editor
             val result = getTask(id = taskId)
-
             _uiState.update { state ->
-                val current = state.editor
-                state.copy(
-                    editor = if (result is ApiResult.Success) {
-                        val task = result.data
-                        current.copy(
-                            original = task,
-                            title = if (current.title != before.original?.title.orEmpty()) current.title else task.title,
-                            description = if (current.description != before.original?.description.orEmpty()) current.description else task.description,
-                            dueDate = if (current.dueDate != before.original?.dueDate) current.dueDate else task.dueDate,
-                            assignedToUserId = if (current.assignedToUserId != before.original?.assignedToUserId) current.assignedToUserId else task.assignedToUserId,
-                            completed = if (current.completed != (before.original?.completed
-                                    ?: false)
-                            ) current.completed else task.completed,
-                            load = ApiResult.Success(data = Unit),
-                        )
-                    } else current.copy(load = result.map { })
-                )
+                val editor = if (result is ApiResult.Success) state.editor.withTask(result.data)
+                else state.editor.copy(load = result.toOperationState())
+                state.copy(editor = editor)
             }
             reconcileMembership(result = result)
         }
     }
 
-    fun updateTitle(value: String) = draft { it.copy(title = value, save = null) }
+    fun updateTitle(value: String) = draft { it.copy(title = value, save = OperationState.Idle) }
 
-    fun updateDescription(value: String) = draft { it.copy(description = value, save = null) }
+    fun updateDescription(value: String) =
+        draft { it.copy(description = value, save = OperationState.Idle) }
 
-    fun updateDueDate(value: LocalDate?) = draft { it.copy(dueDate = value, save = null) }
+    fun updateDueDate(value: LocalDate?) =
+        draft { it.copy(dueDate = value, save = OperationState.Idle) }
 
-    fun updateAssignee(value: String?) = draft { it.copy(assignedToUserId = value, save = null) }
+    fun updateAssignee(value: String?) =
+        draft { it.copy(assignedToUserId = value, save = OperationState.Idle) }
 
-    fun updateCompleted(value: Boolean) = draft { it.copy(completed = value, save = null) }
+    fun updateCompleted(value: Boolean) =
+        draft { it.copy(completed = value, save = OperationState.Idle) }
 
     private fun draft(block: (TaskEditorState) -> TaskEditorState) {
         _uiState.update { if (it.editor.busy) it else it.copy(editor = block(it.editor)) }
@@ -140,7 +125,7 @@ class TaskViewModel @Inject constructor(
 
     fun save() {
         val editor = uiState.value.editor
-        if (editor.busy || mutationJob?.isActive == true || (id != null && editor.original == null)) return
+        if (!editor.canEdit(creating = id == null) || mutationJob?.isActive == true) return
 
         if (!editor.valid) {
             _uiState.update { it.copy(editor = editor.copy(validate = true)) }
@@ -152,11 +137,9 @@ class TaskViewModel @Inject constructor(
             return
         }
 
-        _uiState.update { it.copy(editor = editor.copy(save = ApiResult.Loading)) }
-
-        mutationJob = viewModelScope.launch {
+        mutate({ copy(save = it) }) {
             val original = editor.original
-            val result = if (original == null) {
+            if (original == null) {
                 createTask(
                     title = editor.title,
                     description = editor.description,
@@ -175,40 +158,30 @@ class TaskViewModel @Inject constructor(
                     ) else null,
                 )
             }
-
-            _uiState.update {
-                it.copy(
-                    editor = it.editor.copy(save = result.map { }),
-                    finished = result is ApiResult.Success
-                )
-            }
-            reconcileMembership(result = result)
         }
     }
 
     fun delete() {
         val taskId = id ?: return
+        mutate({ copy(delete = it) }) { deleteTask(id = taskId) }
+    }
+
+    private fun mutate(
+        applyStatus: TaskEditorState.(OperationState) -> TaskEditorState,
+        operation: suspend () -> ApiResult<*>,
+    ) {
         if (uiState.value.editor.busy || mutationJob?.isActive == true) return
-        _uiState.update { it.copy(editor = it.editor.copy(delete = ApiResult.Loading)) }
+        _uiState.update { it.copy(editor = it.editor.applyStatus(OperationState.Loading)) }
 
         mutationJob = viewModelScope.launch {
-            val result = deleteTask(id = taskId)
+            val result = operation()
+            val status = result.toOperationState()
             _uiState.update {
-                it.copy(
-                    editor = it.editor.copy(delete = result),
-                    finished = result is ApiResult.Success
-                )
+                it.copy(editor = it.editor.applyStatus(status), finished = status.succeeded)
             }
-            reconcileMembership(result = result)
+            reconcileMembership(result)
         }
     }
 
-    fun clearDeleteError() = draft { it.copy(delete = null) }
-
-    private suspend fun reconcileMembership(result: ApiResult<*>) {
-        val code = (result as? ApiResult.Failure)?.error?.code?.replace('.', '_')
-        if (code == "error_profile_required" || code == "error_user_no_couple") {
-            refreshSession()
-        }
-    }
+    fun clearDeleteError() = draft { it.copy(delete = OperationState.Idle) }
 }

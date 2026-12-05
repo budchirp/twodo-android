@@ -6,9 +6,11 @@ import dev.cankolay.twodo.android.data.api.model.response.note.NoteDto
 import dev.cankolay.twodo.android.data.api.model.response.note.toDomain
 import dev.cankolay.twodo.android.data.api.model.response.task.TaskDto
 import dev.cankolay.twodo.android.data.api.model.response.task.toDomain
+import dev.cankolay.twodo.android.domain.model.api.note.updatedAtInstant
 import dev.cankolay.twodo.android.domain.model.api.overview.NotesOverview
 import dev.cankolay.twodo.android.domain.model.api.overview.Overview
 import dev.cankolay.twodo.android.domain.model.api.overview.OverviewCouple
+import dev.cankolay.twodo.android.domain.model.api.task.updatedAtInstant
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
 
@@ -39,7 +41,7 @@ data class OverviewMemberDto(val id: String)
 
 fun OverviewDto.toDomain() = Overview(
     date = LocalDate.parse(date),
-    lastTasks = tasks.lastTasks.map { it.toDomain() },
+    lastTasks = tasks.lastTasks.map { it.toDomain() }.sortedByDescending { it.updatedAtInstant },
     couple = couple?.let {
         OverviewCouple(
             id = it.id,
@@ -47,6 +49,10 @@ fun OverviewDto.toDomain() = Overview(
             relationshipStartDate = it.relationshipStartDate?.let(LocalDate::parse),
         )
     },
-    notes = NotesOverview(recentlyUpdated = notes.recentlyUpdated.map { it.toDomain() }),
+    notes = NotesOverview(
+        recentlyUpdated = notes.recentlyUpdated
+            .map { it.toDomain() }
+            .sortedByDescending { it.updatedAtInstant },
+    ),
     period = period?.toDomain(),
 )

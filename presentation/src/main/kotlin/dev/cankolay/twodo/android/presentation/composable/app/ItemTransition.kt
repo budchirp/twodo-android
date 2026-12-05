@@ -2,7 +2,6 @@ package dev.cankolay.twodo.android.presentation.composable.app
 
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SharedTransitionScope.ResizeMode.Companion.scaleToBounds
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.TweenSpec
@@ -24,11 +23,18 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import dev.cankolay.twodo.android.presentation.composable.rememberDeviceCornerRadius
 import dev.cankolay.twodo.android.presentation.composition.LocalItemTransitionScope
+import dev.cankolay.twodo.android.presentation.motion.ItemCardEnterDelayMillis
+import dev.cankolay.twodo.android.presentation.motion.ItemCardEnterDurationMillis
+import dev.cankolay.twodo.android.presentation.motion.ItemDetailEnterDelayMillis
+import dev.cankolay.twodo.android.presentation.motion.ItemDetailEnterDurationMillis
+import dev.cankolay.twodo.android.presentation.motion.ItemDetailExitDelayMillis
+import dev.cankolay.twodo.android.presentation.motion.ItemExitDurationMillis
+import dev.cankolay.twodo.android.presentation.motion.ItemExpandDurationMillis
+import dev.cankolay.twodo.android.presentation.motion.ItemExpandEasing
+import dev.cankolay.twodo.android.presentation.motion.ItemReturnDurationMillis
+import dev.cankolay.twodo.android.presentation.motion.ItemReturnEasing
 
-internal const val ItemTransitionDurationMillis = 420
-private const val ItemReturnDurationMillis = 380
-private val ItemExpandEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-private val ItemReturnEasing = CubicBezierEasing(0.2f, 0f, 0.2f, 1f)
+private val ItemCardCorner = 24.dp
 
 @Composable
 internal fun ItemTransition(
@@ -55,7 +61,7 @@ internal fun ItemTransition(
         },
         label = "itemCorner",
     ) { state ->
-        if ((state == EnterExitState.Visible) == detail) screenCorner else 24.dp
+        if ((state == EnterExitState.Visible) == detail) screenCorner else ItemCardCorner
     }
     val angle by
     visibility.transition.animateFloat(
@@ -79,8 +85,12 @@ internal fun ItemTransition(
                             fadeIn(
                                 animationSpec =
                                     tween(
-                                        durationMillis = if (detail) 260 else 160,
-                                        delayMillis = if (detail) 60 else 140,
+                                        durationMillis =
+                                            if (detail) ItemDetailEnterDurationMillis
+                                            else ItemCardEnterDurationMillis,
+                                        delayMillis =
+                                            if (detail) ItemDetailEnterDelayMillis
+                                            else ItemCardEnterDelayMillis,
                                         easing = LinearOutSlowInEasing,
                                     )
                             ),
@@ -88,8 +98,9 @@ internal fun ItemTransition(
                             fadeOut(
                                 animationSpec =
                                     tween(
-                                        durationMillis = 180,
-                                        delayMillis = if (detail) 100 else 0,
+                                        durationMillis = ItemExitDurationMillis,
+                                        delayMillis =
+                                            if (detail) ItemDetailExitDelayMillis else 0,
                                         easing = FastOutLinearInEasing,
                                     )
                             ),
@@ -117,6 +128,6 @@ internal fun ItemTransition(
 
 private fun <T> itemMorphSpec(expanding: Boolean): TweenSpec<T> =
     tween(
-        durationMillis = if (expanding) ItemTransitionDurationMillis else ItemReturnDurationMillis,
+        durationMillis = if (expanding) ItemExpandDurationMillis else ItemReturnDurationMillis,
         easing = if (expanding) ItemExpandEasing else ItemReturnEasing,
     )

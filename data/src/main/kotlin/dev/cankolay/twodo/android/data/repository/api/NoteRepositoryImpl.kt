@@ -7,6 +7,7 @@ import dev.cankolay.twodo.android.data.api.service.NoteService
 import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.domain.model.api.map
 import dev.cankolay.twodo.android.domain.model.api.note.Note
+import dev.cankolay.twodo.android.domain.model.api.note.updatedAtInstant
 import dev.cankolay.twodo.android.domain.repository.api.NoteRepository
 import dev.cankolay.twodo.android.domain.repository.api.OverviewRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,7 +40,9 @@ class NoteRepositoryImpl @Inject constructor(
             }
         noteService
             .getAll()
-            .map { notes -> notes.map { it.toDomain() } }
+            .map { notes ->
+                notes.map { it.toDomain() }.sortedByDescending { it.updatedAtInstant }
+            }
             .also { result ->
                 if (result is ApiResult.Success) {
                     details.clear()
@@ -70,7 +73,13 @@ class NoteRepositoryImpl @Inject constructor(
                 if (result is ApiResult.Success) {
                     overview.invalidate()
                     details[result.data.id] = result.data
-                    _notes.update { it?.let { notes -> listOf(result.data) + notes } }
+                    _notes.update { notes ->
+                        notes?.let {
+                            (listOf(result.data) + it).sortedByDescending { note ->
+                                note.updatedAtInstant
+                            }
+                        }
+                    }
                 }
             }
     }
@@ -83,7 +92,11 @@ class NoteRepositoryImpl @Inject constructor(
                 if (result is ApiResult.Success) {
                     overview.invalidate()
                     details[id] = result.data
-                    _notes.update { notes -> notes?.map { if (it.id == id) result.data else it } }
+                    _notes.update { notes ->
+                        notes
+                            ?.map { if (it.id == id) result.data else it }
+                            ?.sortedByDescending { it.updatedAtInstant }
+                    }
                 }
             }
     }

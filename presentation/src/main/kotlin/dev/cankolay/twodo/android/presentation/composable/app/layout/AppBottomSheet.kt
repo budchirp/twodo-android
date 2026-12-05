@@ -20,9 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.presentation.composable.ErrorCard
 import dev.cankolay.twodo.android.presentation.composable.app.AppLinearProgressIndicator
+import dev.cankolay.twodo.android.presentation.core.OperationState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,12 +30,12 @@ fun AppBottomSheet(
     title: String,
     description: String? = null,
     onDismiss: () -> Unit,
-    result: ApiResult<*>? = null,
+    result: OperationState = OperationState.Idle,
     onRefresh: (() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     content: (LazyListScope.() -> Unit)? = null,
 ) {
-    val isLoading = result == ApiResult.Loading
+    val isLoading = result.isLoading
 
     val active by rememberUpdatedState(newValue = isLoading)
     val sheetState =
@@ -75,7 +75,7 @@ fun AppBottomSheet(
             }
 
             AppLazyColumn(fill = false) {
-                if (result is ApiResult.Failure) {
+                if (result is OperationState.Failure) {
                     item {
                         ErrorCard(
                             modifier = Modifier.padding(horizontal = 16.dp),

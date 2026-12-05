@@ -9,25 +9,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.presentation.R
 import dev.cankolay.twodo.android.presentation.composable.app.layout.AppBottomSheet
+import dev.cankolay.twodo.android.presentation.core.OperationState
+import dev.cankolay.twodo.android.presentation.form.FormField
 import dev.cankolay.twodo.android.presentation.form.FormTextField
-import dev.cankolay.twodo.android.presentation.viewmodel.invite.CoupleSetupUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun InvitePartnerSheet(state: CoupleSetupUiState, actions: CoupleSetupActions) {
-
-    val isLoading = state.result == ApiResult.Loading
+internal fun InvitePartnerSheet(
+    username: FormField<String>,
+    result: OperationState,
+    actions: CoupleSetupActions,
+) {
+    val isLoading = result.isLoading
 
     AppBottomSheet(
         title = stringResource(id = R.string.invite_partner),
         onDismiss = actions.onDismissSheet,
-        result = state.result,
+        result = result,
         onRefresh = actions.onInvite,
         actions = {
-            Button(enabled = state.form.canSubmit && !isLoading, onClick = actions.onInvite) {
+            Button(
+                enabled = username.value.isNotBlank() && !isLoading,
+                onClick = actions.onInvite
+            ) {
                 Text(text = stringResource(id = R.string.invite))
             }
         },
@@ -37,7 +43,7 @@ internal fun InvitePartnerSheet(state: CoupleSetupUiState, actions: CoupleSetupA
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
-                field = state.form.username,
+                field = username,
                 enabled = !isLoading,
                 onValueChange = actions.onUsernameChange,
                 label = stringResource(id = R.string.username),

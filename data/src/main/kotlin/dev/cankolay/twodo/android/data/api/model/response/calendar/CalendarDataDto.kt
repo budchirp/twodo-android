@@ -1,8 +1,11 @@
 package dev.cankolay.twodo.android.data.api.model.response.calendar
 
 import dev.cankolay.twodo.android.domain.model.api.calendar.CalendarData
+import dev.cankolay.twodo.android.domain.model.api.calendar.CalendarItem
 import dev.cankolay.twodo.android.domain.model.api.calendar.CalendarProjection
 import dev.cankolay.twodo.android.domain.model.api.calendar.CalendarProjectionType
+import dev.cankolay.twodo.android.domain.model.api.calendar.CalendarTask
+import dev.cankolay.twodo.android.domain.model.api.task.updatedAtInstant
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
 
@@ -28,7 +31,7 @@ fun CalendarDataDto.toDomain(startDate: LocalDate, endDate: LocalDate) =
         date = LocalDate.parse(date),
         startDate = startDate,
         endDate = endDate,
-        entries = entries.map { it.toDomain() },
+        entries = entries.toDomainItems(),
         projections =
             projections.map {
                 CalendarProjection(
@@ -41,3 +44,16 @@ fun CalendarDataDto.toDomain(startDate: LocalDate, endDate: LocalDate) =
             },
         prediction = prediction.toDomain(),
     )
+
+private fun List<CalendarItemDto>.toDomainItems(): List<CalendarItem> {
+    val items = map { it.toDomain() }
+    val tasks = items.filterIsInstance<CalendarTask>()
+        .sortedByDescending { it.task.updatedAtInstant }
+
+    if (tasks.size < 2) return items
+
+    var taskIndex = 0
+    return items.map { item ->
+        if (item is CalendarTask) tasks[taskIndex++] else item
+    }
+}

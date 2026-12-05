@@ -8,8 +8,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.presentation.R
+import dev.cankolay.twodo.android.presentation.core.OperationState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -19,9 +19,9 @@ fun DestructiveConfirmationSheet(
     confirmText: String,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
-    result: ApiResult<*>? = null,
+    result: OperationState = OperationState.Idle,
 ) {
-    val isLoading = result == ApiResult.Loading
+    val isLoading = result.isLoading
 
     AppBottomSheet(
         title = title,

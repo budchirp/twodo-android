@@ -2,8 +2,6 @@ package dev.cankolay.twodo.android.presentation.viewmodel.user
 
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.cankolay.twodo.android.domain.model.api.ApiResult
-import dev.cankolay.twodo.android.domain.model.api.map
 import dev.cankolay.twodo.android.domain.model.api.user.Gender
 import dev.cankolay.twodo.android.domain.model.api.user.User
 import dev.cankolay.twodo.android.domain.model.application.SessionState
@@ -12,6 +10,8 @@ import dev.cankolay.twodo.android.domain.usecase.application.session.ObserveSess
 import dev.cankolay.twodo.android.domain.usecase.application.session.RefreshSessionUseCase
 import dev.cankolay.twodo.android.presentation.R
 import dev.cankolay.twodo.android.presentation.core.BaseViewModel
+import dev.cankolay.twodo.android.presentation.core.OperationState
+import dev.cankolay.twodo.android.presentation.core.toOperationState
 import dev.cankolay.twodo.android.presentation.form.FormField
 import dev.cankolay.twodo.android.presentation.form.update
 import dev.cankolay.twodo.android.presentation.form.validatePresent
@@ -31,8 +31,8 @@ data class ProfileFormState(
 
 data class ProfileSetupUiState(
     val user: User? = null,
-    val load: ApiResult<Unit>? = null,
-    val result: ApiResult<Unit>? = null,
+    val load: OperationState = OperationState.Idle,
+    val result: OperationState = OperationState.Idle,
     val form: ProfileFormState = ProfileFormState(),
     val formInitialized: Boolean = false,
 )
@@ -53,8 +53,8 @@ class ProfileSetupViewModel @Inject constructor(
                     when (session) {
                         is SessionState.Active -> it.copy(
                             user = session.user,
-                            load = if (it.user == null && it.load == ApiResult.Loading)
-                                ApiResult.Success(data = Unit) else it.load,
+                            load = if (it.user == null && it.load.isLoading)
+                                OperationState.Success else it.load,
                             form = if (!it.formInitialized) ProfileFormState(
                                 name = FormField(value = session.user.name),
                                 gender = FormField(value = session.user.gender),
@@ -62,10 +62,13 @@ class ProfileSetupViewModel @Inject constructor(
                             formInitialized = true,
                         )
 
-                        is SessionState.Failed -> it.copy(load = ApiResult.Failure(error = session.error))
-                        SessionState.Starting -> ProfileSetupUiState(load = ApiResult.Loading)
+                        is SessionState.Failed -> it.copy(load = OperationState.Failure(error = session.error))
+                        SessionState.Starting -> ProfileSetupUiState(load = OperationState.Loading)
                         SessionState.SignedOut -> ProfileSetupUiState()
-                        SessionState.ProfileRequired -> it.copy(user = null, load = null)
+                        SessionState.ProfileRequired -> it.copy(
+                            user = null,
+                            load = OperationState.Idle
+                        )
                     }
                 }
             }
@@ -73,7 +76,7 @@ class ProfileSetupViewModel @Inject constructor(
     }
 
     fun updateName(name: String) {
-        if (uiState.value.result == ApiResult.Loading) return
+        if (uiState.value.result.isLoading) return
 
         _uiState.update {
             it.copy(
@@ -84,7 +87,7 @@ class ProfileSetupViewModel @Inject constructor(
     }
 
     fun updateGender(gender: Gender) {
-        if (uiState.value.result == ApiResult.Loading) return
+        if (uiState.value.result.isLoading) return
 
         _uiState.update {
             it.copy(
@@ -95,7 +98,7 @@ class ProfileSetupViewModel @Inject constructor(
     }
 
     fun save() {
-        if (uiState.value.result == ApiResult.Loading) return
+        if (uiState.value.result.isLoading) return
 
         val form = uiState.value.form
         val name = form.name.validateRequired(error = R.string.name_required)
@@ -107,27 +110,27 @@ class ProfileSetupViewModel @Inject constructor(
 
         if (name.error != null || gender.error != null) return
 
-        _uiState.update { it.copy(result = ApiResult.Loading) }
+        _uiState.update { it.copy(result = OperationState.Loading) }
 
         viewModelScope.launch {
             val result = updateProfile(name = name.value.trim(), gender = selected)
 
-            _uiState.update { it.copy(result = result.map { }) }
+            _uiState.update { it.copy(result = result.toOperationState()) }
         }
     }
 
     fun fetch() {
         if (loadJob?.isActive == true) return
 
-        if (uiState.value.load == ApiResult.Loading || uiState.value.result == ApiResult.Loading)
+        if (uiState.value.load.isLoading || uiState.value.result.isLoading)
             return
 
-        _uiState.update { it.copy(load = ApiResult.Loading) }
+        _uiState.update { it.copy(load = OperationState.Loading) }
 
         loadJob = viewModelScope.launch {
             val result = refreshSession()
 
-            _uiState.update { it.copy(load = result.map { }) }
+            _uiState.update { it.copy(load = result.toOperationState()) }
         }
     }
 }

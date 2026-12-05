@@ -18,7 +18,9 @@ import dev.cankolay.twodo.android.presentation.navigation.AppNavigation
 import dev.cankolay.twodo.android.presentation.theme.AppTheme
 import dev.cankolay.twodo.android.presentation.view.LoginErrorSheet
 import dev.cankolay.twodo.android.presentation.view.StartupErrorView
+import dev.cankolay.twodo.android.presentation.viewmodel.application.AppUiState
 import dev.cankolay.twodo.android.presentation.viewmodel.application.AppViewModel
+import dev.cankolay.twodo.android.presentation.viewmodel.application.SettingsUiState
 import dev.cankolay.twodo.android.presentation.viewmodel.application.SettingsViewModel
 
 @Composable
@@ -26,6 +28,25 @@ fun AppUI(appViewModel: AppViewModel, settingsViewModel: SettingsViewModel) {
     val state by appViewModel.uiState.collectAsStateWithLifecycle()
     val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
 
+    AppContent(
+        state = state,
+        settings = settings,
+        authUrl = appViewModel.authUrl,
+        onLogout = appViewModel::logout,
+        onRetry = appViewModel::retry,
+        onDismissError = appViewModel::dismissError,
+    )
+}
+
+@Composable
+internal fun AppContent(
+    state: AppUiState,
+    settings: SettingsUiState,
+    authUrl: String,
+    onLogout: () -> Unit,
+    onRetry: () -> Unit,
+    onDismissError: () -> Unit,
+) {
     AppTheme(settingsState = settings.settings) {
         Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
             val route = state.phase.route
@@ -35,12 +56,12 @@ fun AppUI(appViewModel: AppViewModel, settingsViewModel: SettingsViewModel) {
                         AppMainLayout {
                             ProvideNotesLayout {
                                 AppNavigation(
-                                    authUrl = appViewModel.authUrl,
-                                    onLogout = appViewModel::logout,
+                                    authUrl = authUrl,
+                                    onLogout = onLogout,
                                     startup = {
                                         StartupErrorView(
                                             result = state.result,
-                                            onRetry = appViewModel::retry,
+                                            onRetry = onRetry,
                                         )
                                     },
                                 )
@@ -54,7 +75,7 @@ fun AppUI(appViewModel: AppViewModel, settingsViewModel: SettingsViewModel) {
                 )
             }
             state.error?.let { error ->
-                LoginErrorSheet(error = error, onDismiss = appViewModel::dismissError)
+                LoginErrorSheet(error = error, onDismiss = onDismissError)
             }
         }
     }

@@ -2,12 +2,12 @@ package dev.cankolay.twodo.android.presentation.viewmodel.note
 
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.cankolay.twodo.android.domain.model.api.ApiResult
-import dev.cankolay.twodo.android.domain.model.api.map
 import dev.cankolay.twodo.android.domain.model.api.note.Note
 import dev.cankolay.twodo.android.domain.usecase.api.note.GetNotesUseCase
 import dev.cankolay.twodo.android.domain.usecase.api.note.ObserveNotesUseCase
 import dev.cankolay.twodo.android.presentation.core.BaseViewModel
+import dev.cankolay.twodo.android.presentation.core.OperationState
+import dev.cankolay.twodo.android.presentation.core.toOperationState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -15,7 +15,7 @@ import javax.inject.Inject
 
 data class NotesUiState(
     val notes: List<Note>? = null,
-    val load: ApiResult<Unit>? = null,
+    val load: OperationState = OperationState.Idle,
 )
 
 @HiltViewModel
@@ -34,7 +34,7 @@ class NotesViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         notes = data,
-                        load = if (data == null && it.notes != null) null else it.load,
+                        load = if (data == null && it.notes != null) OperationState.Idle else it.load,
                     )
                 }
             }
@@ -46,14 +46,14 @@ class NotesViewModel @Inject constructor(
     fun fetch(forceRefresh: Boolean = false) {
         if (loadJob?.isActive == true) return
 
-        if (uiState.value.load == ApiResult.Loading) return
+        if (uiState.value.load.isLoading) return
 
-        _uiState.update { it.copy(load = ApiResult.Loading) }
+        _uiState.update { it.copy(load = OperationState.Loading) }
 
         loadJob = viewModelScope.launch {
             val result = getNotes(forceRefresh = forceRefresh)
 
-            _uiState.update { it.copy(load = result.map { }) }
+            _uiState.update { it.copy(load = result.toOperationState()) }
         }
     }
 }

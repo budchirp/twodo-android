@@ -46,7 +46,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.domain.model.api.calendar.CalendarEntry
 import dev.cankolay.twodo.android.domain.model.api.calendar.CalendarEntryType
 import dev.cankolay.twodo.android.domain.model.api.calendar.CalendarTask
@@ -69,6 +68,7 @@ import dev.cankolay.twodo.android.presentation.composable.app.layout.currentPane
 import dev.cankolay.twodo.android.presentation.navigation.route.Route
 import dev.cankolay.twodo.android.presentation.util.DateUtils
 import dev.cankolay.twodo.android.presentation.viewmodel.calendar.CalendarEntryFormState
+import dev.cankolay.twodo.android.presentation.viewmodel.calendar.CalendarSheet
 import dev.cankolay.twodo.android.presentation.viewmodel.calendar.CalendarUiState
 import dev.cankolay.twodo.android.presentation.viewmodel.calendar.CalendarViewModel
 import dev.cankolay.twodo.android.presentation.viewmodel.calendar.canManage
@@ -93,10 +93,6 @@ fun CalendarView(onTaskClick: (String) -> Unit, viewModel: CalendarViewModel = h
                 }
             }
         }
-    }
-
-    LaunchedEffect(key1 = state.result) {
-        if (state.result is ApiResult.Success) viewModel.dismiss()
     }
 
     CalendarContent(
@@ -124,7 +120,7 @@ fun CalendarView(onTaskClick: (String) -> Unit, viewModel: CalendarViewModel = h
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CalendarContent(state: CalendarUiState, actions: CalendarActions) {
+internal fun CalendarContent(state: CalendarUiState, actions: CalendarActions) {
 
     CalendarPanes(
         state = state,
@@ -142,16 +138,11 @@ private fun CalendarContent(state: CalendarUiState, actions: CalendarActions) {
             } else null,
     )
 
-    if (state.showPrediction) {
-        CalendarPredictionSheet(state = state, actions = actions)
-    }
-
-    if (state.showForm) {
-        CalendarEntrySheet(state = state, actions = actions)
-    }
-
-    if (state.showDelete) {
-        DeleteCalendarEntrySheet(result = state.result, actions = actions)
+    when (state.sheet) {
+        CalendarSheet.Prediction -> CalendarPredictionSheet(state = state, actions = actions)
+        CalendarSheet.Entry -> CalendarEntrySheet(state = state, actions = actions)
+        CalendarSheet.Delete -> DeleteCalendarEntrySheet(result = state.result, actions = actions)
+        null -> Unit
     }
 }
 
@@ -167,8 +158,8 @@ private fun CalendarPanes(
     month: @Composable () -> Unit,
     entries: (LazyListScope.() -> Unit)?,
 ) {
-    val error = (state.load as? ApiResult.Failure)?.error
-    val isLoading = state.result == ApiResult.Loading || state.taskResult == ApiResult.Loading
+    val error = state.load.errorMessage
+    val isLoading = state.result.isLoading || state.taskResult.isLoading
 
     val isExpanded = currentPaneDirective().maxHorizontalPartitions > 1
 
@@ -198,11 +189,11 @@ private fun CalendarPanes(
             },
         ) {
             AppLinearProgressIndicator(
-                isLoading = state.load == ApiResult.Loading || state.taskResult == ApiResult.Loading
+                isLoading = state.load.isLoading || state.taskResult.isLoading
             )
 
             PullToRefreshBox(
-                isRefreshing = (state.load == ApiResult.Loading),
+                isRefreshing = (state.load.isLoading),
                 onRefresh = actions.onRefresh,
                 indicator = {},
             ) {
@@ -211,7 +202,7 @@ private fun CalendarPanes(
                         item {
                             ErrorCard(
                                 modifier = Modifier.padding(horizontal = 16.dp),
-                                error = error.message,
+                                error = error,
                                 onRefresh = actions.onRefresh,
                             )
                         }
@@ -252,7 +243,7 @@ private fun CalendarPanes(
                             item {
                                 ErrorCard(
                                     modifier = Modifier.padding(horizontal = 16.dp),
-                                    error = error.message,
+                                    error = error,
                                     onRefresh = actions.onRefresh,
                                 )
                             }
@@ -268,16 +259,16 @@ private fun CalendarPanes(
 }
 
 private fun LazyListScope.calendarEntries(state: CalendarUiState, actions: CalendarActions) {
-    val entries = state.entries.orEmpty().filter { it.date == state.date }
-    val projections = state.projections.filter { state.date in it.startDate..it.endDate }
+    val groups = state.selectedEntryGroups
+    val projections = state.selectedProjections
 
-    val taskError = (state.taskResult as? ApiResult.Failure)?.error
+    val taskError = state.taskResult.errorMessage
 
     if (taskError != null) {
         item {
             ErrorCard(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                error = taskError.message,
+                error = taskError,
                 onRefresh = actions.onRetryTask,
             )
         }
@@ -298,7 +289,7 @@ private fun LazyListScope.calendarEntries(state: CalendarUiState, actions: Calen
         )
     }
 
-    if (entries.isEmpty() && projections.isEmpty()) {
+    if (groups.isEmpty() && projections.isEmpty()) {
         item {
             SettingCard(
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -309,18 +300,7 @@ private fun LazyListScope.calendarEntries(state: CalendarUiState, actions: Calen
         }
     }
 
-    items(
-        items =
-            entries
-                .groupBy {
-                    when (it) {
-                        is CalendarEntry -> it.type.value
-                        is CalendarTask -> "task"
-                    }
-                }
-                .values
-                .toList()
-    ) { group ->
+    items(items = groups) { group ->
         if ((group.first() as? CalendarEntry)?.type == CalendarEntryType.NOTE) {
             CalendarNotes(
                 entries = group.filterIsInstance<CalendarEntry>(),
@@ -351,7 +331,7 @@ private fun LazyListScope.calendarEntries(state: CalendarUiState, actions: Calen
 
                                 SettingItem(
                                     title = task.title,
-                                    enabled = state.taskResult != ApiResult.Loading,
+                                    enabled = !state.taskResult.isLoading,
                                     description =
                                         listOfNotNull(
                                             task.description.takeIf { it.isNotBlank() },
@@ -373,7 +353,7 @@ private fun LazyListScope.calendarEntries(state: CalendarUiState, actions: Calen
                                                     stateDescription = completion
                                                 },
                                             checked = task.completed,
-                                            enabled = state.taskResult != ApiResult.Loading,
+                                            enabled = !state.taskResult.isLoading,
                                             onCheckedChange = { actions.onToggleTask(task) },
                                         )
                                     },
@@ -423,13 +403,6 @@ private fun LazyListScope.calendarEntries(state: CalendarUiState, actions: Calen
         SettingCard(
             modifier = Modifier.padding(horizontal = 16.dp),
             title = projection.label,
-            description =
-                stringResource(id = R.string.calendar_projection_estimate) +
-                        " · " +
-                        DateUtils.formatRange(
-                            start = projection.startDate,
-                            end = projection.endDate
-                        ),
             leadingContent = { Icon(icon = Icons.Default.AutoAwesome) },
         )
     }

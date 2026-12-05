@@ -3,8 +3,6 @@ package dev.cankolay.twodo.android.presentation.viewmodel.application
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.cankolay.twodo.android.domain.model.api.ApiResult
-import dev.cankolay.twodo.android.domain.model.api.map
 import dev.cankolay.twodo.android.domain.model.application.SessionState
 import dev.cankolay.twodo.android.domain.usecase.application.environment.GetEnvironmentConfigUseCase
 import dev.cankolay.twodo.android.domain.usecase.application.session.AuthenticateUseCase
@@ -13,6 +11,8 @@ import dev.cankolay.twodo.android.domain.usecase.application.session.ObserveSess
 import dev.cankolay.twodo.android.domain.usecase.application.session.ObserveSessionUseCase
 import dev.cankolay.twodo.android.domain.usecase.application.session.RefreshSessionUseCase
 import dev.cankolay.twodo.android.presentation.core.BaseViewModel
+import dev.cankolay.twodo.android.presentation.core.OperationState
+import dev.cankolay.twodo.android.presentation.core.toOperationState
 import dev.cankolay.twodo.android.presentation.navigation.route.Route
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,7 +34,7 @@ enum class LoginError {
 data class AppUiState(
     val phase: AppPhase = AppPhase.Starting,
     val id: String? = null,
-    val result: ApiResult<Unit>? = null,
+    val result: OperationState = OperationState.Idle,
     val error: LoginError? = null,
 )
 
@@ -66,7 +66,7 @@ constructor(
                         is SessionState.Failed ->
                             current.copy(
                                 phase = AppPhase.Failed,
-                                result = ApiResult.Failure(error = state.error),
+                                result = OperationState.Failure(error = state.error),
                             )
 
                         is SessionState.Active ->
@@ -107,14 +107,14 @@ constructor(
     }
 
     fun retry() {
-        if (_uiState.value.result == ApiResult.Loading) return
+        if (_uiState.value.result.isLoading) return
 
-        _uiState.update { it.copy(result = ApiResult.Loading) }
+        _uiState.update { it.copy(result = OperationState.Loading) }
 
         viewModelScope.launch {
             val result = refreshSession()
 
-            _uiState.update { it.copy(result = result.map {}) }
+            _uiState.update { it.copy(result = result.toOperationState()) }
         }
     }
 }

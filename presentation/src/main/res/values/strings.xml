@@ -21,11 +21,9 @@
     <string name="app_name" translatable="false">TwoDo</string>
     <string name="app_github" translatable="false">https://github.com/budchirp/twodo</string>
 
-    <string name="dev_name" translatable="false">Can Kolay</string>
-    <string name="dev_username" translatable="false">budchirp</string>
+    <string name="dev_name" translatable="false">cankolay.dev</string>
     <string name="dev_website" translatable="false">https://cankolay.dev</string>
     <string name="dev_github" translatable="false">https://github.com/budchirp</string>
-
 
     <string name="en" translatable="false">English</string>
     <string name="tr" translatable="false">Türkçe</string>
@@ -48,16 +46,19 @@
 
 
     <string name="welcome">Welcome to TwoDo</string>
-    <string name="welcome_desc">Make a tiny shared space for the things you want to carry together.</string>
+    <string name="welcome_desc">A tiny shared space for the plans, notes, and little things you carry together.</string>
 
-    <string name="feature_1">Plan as a couple</string>
-    <string name="feature_1_desc">Create and edit shared notes together</string>
+    <string name="feature_1">Shared tasks</string>
+    <string name="feature_1_desc">Create to-dos, set due dates, and check things off together.</string>
 
-    <string name="feature_2">Stay aligned</string>
-    <string name="feature_2_desc">Keep shared thoughts in one place</string>
+    <string name="feature_2">Shared notes</string>
+    <string name="feature_2_desc">Keep plans, lists, and little thoughts in one place.</string>
 
-    <string name="feature_3">Small things matter</string>
-    <string name="feature_3_desc">Save the small things you want to remember together</string>
+    <string name="feature_3">Shared calendar</string>
+    <string name="feature_3_desc">Plan events and see what comes next.</string>
+
+    <string name="feature_4">Cycle tracking</string>
+    <string name="feature_4_desc">Log periods and symptoms, with estimates for what is ahead.</string>
 
     <string name="notes">Notes</string>
     <string name="select_note">Select a note</string>
@@ -116,10 +117,8 @@
     <string name="about_desc">About this app</string>
 
     <string name="about_follow_on">Follow on %1$s</string>
-    <string name="about_follow_on_desc">Follow the developer on %1$s</string>
 
     <string name="about_view_on">View on %1$s</string>
-    <string name="about_view_on_desc">View this project on %1$s</string>
     <string name="error">Error</string>
 
     <string name="startup_error_title">Cannot reach TwoDo</string>

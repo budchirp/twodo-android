@@ -15,12 +15,12 @@ import dev.cankolay.twodo.android.presentation.navigation.route.getDetails
 
 @Composable
 fun AppearanceView(onNavigate: (Route) -> Unit) {
-    AppearanceContent(actions = AppearanceActions(onNavigate = onNavigate))
+    AppearanceContent(onNavigate = onNavigate)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AppearanceContent(actions: AppearanceActions) {
+private fun AppearanceContent(onNavigate: (Route) -> Unit) {
     AppLayout(route = Route.Appearance) {
         AppLazyColumn {
             item {
@@ -35,7 +35,7 @@ private fun AppearanceContent(actions: AppearanceActions) {
                             SettingItem(
                                 title = details.title,
                                 description = details.description,
-                                onClick = { actions.onNavigate(route) },
+                                onClick = { onNavigate(route) },
                                 leadingContent = { Icon(icon = details.icon.default) },
                             )
                         },
@@ -44,5 +44,3 @@ private fun AppearanceContent(actions: AppearanceActions) {
         }
     }
 }
-
-internal data class AppearanceActions(val onNavigate: (Route) -> Unit)

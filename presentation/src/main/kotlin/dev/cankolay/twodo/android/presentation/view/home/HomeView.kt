@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
@@ -27,7 +29,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.domain.model.api.task.Task
 import dev.cankolay.twodo.android.presentation.R
 import dev.cankolay.twodo.android.presentation.composable.ErrorCard
@@ -35,6 +36,7 @@ import dev.cankolay.twodo.android.presentation.composable.app.AppIconButton
 import dev.cankolay.twodo.android.presentation.composable.app.SettingRow
 import dev.cankolay.twodo.android.presentation.composable.app.layout.AppLayout
 import dev.cankolay.twodo.android.presentation.composable.app.layout.AppRefreshableLazyColumn
+import dev.cankolay.twodo.android.presentation.core.OperationState
 import dev.cankolay.twodo.android.presentation.navigation.route.Route
 import dev.cankolay.twodo.android.presentation.view.note.NotesActions
 import dev.cankolay.twodo.android.presentation.view.note.notesList
@@ -46,7 +48,6 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import java.time.Duration
-import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -89,7 +90,7 @@ fun HomeView(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeContent(
+internal fun HomeContent(
     state: OverviewUiState,
     now: ZonedDateTime,
     actions: HomeActions,
@@ -109,7 +110,7 @@ private fun HomeContent(
 
     AppLayout(route = Route.Home) {
         AppRefreshableLazyColumn(
-            isLoading = state.load == ApiResult.Loading || state.toggle == ApiResult.Loading,
+            isLoading = state.load.isLoading || state.toggle.isLoading,
             onRefresh = actions.onRefresh,
         ) {
             item {
@@ -130,7 +131,7 @@ private fun HomeContent(
                 }
             }
 
-            if (state.load is ApiResult.Failure) {
+            if (state.load is OperationState.Failure) {
                 item {
                     ErrorCard(
                         modifier = Modifier.padding(horizontal = 16.dp),
@@ -146,10 +147,14 @@ private fun HomeContent(
                 }
 
                 item {
-                    HomeSectionHeader(title = R.string.latest_tasks)
+                    HomeSectionHeader(
+                        title = R.string.latest_tasks,
+                        addDescription = R.string.create_task,
+                        onAdd = { actions.onNavigate(Route.Task()) },
+                    )
                 }
 
-                if (state.toggle is ApiResult.Failure) {
+                if (state.toggle is OperationState.Failure) {
                     item {
                         ErrorCard(
                             modifier = Modifier.padding(horizontal = 16.dp),
@@ -168,7 +173,7 @@ private fun HomeContent(
                     } else {
                         TaskGrid(
                             tasks = overview.lastTasks.take(4),
-                            enabled = state.toggle != ApiResult.Loading,
+                            enabled = !state.toggle.isLoading,
                             actions = TaskItemActions(
                                 onTaskClick = { actions.onNavigate(Route.Task(id = it.id)) },
                                 onToggle = actions.onToggle,
@@ -189,12 +194,16 @@ private fun HomeContent(
                 }
 
                 item {
-                    HomeSectionHeader(title = R.string.latest_notes)
+                    HomeSectionHeader(
+                        title = R.string.latest_notes,
+                        addDescription = R.string.create_note,
+                        onAdd = { actions.onNavigate(Route.CreateNote) },
+                    )
                 }
 
                 notesList(
                     notes = overview.notes.recentlyUpdated.take(3),
-                    load = null,
+                    load = OperationState.Idle,
                     actions = NotesActions(
                         onRefresh = actions.onRefresh,
                         onCreateClick = { actions.onNavigate(Route.Notes) },
@@ -207,24 +216,6 @@ private fun HomeContent(
                         description = R.string.go_to_all_notes,
                         onClick = { actions.onNavigate(Route.Notes) },
                     )
-                }
-
-                overview.period?.prediction?.takeIf { it.available }?.nextPeriodWindow?.let { window ->
-                    item {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainer)
-                    }
-
-                    item {
-                        HomeSectionHeader(title = R.string.overview_period_estimate)
-                    }
-
-                    item {
-                        Text(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            text = "${homeDate(date = window.startDate)} – ${homeDate(date = window.endDate)}",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
                 }
             }
         }
@@ -256,18 +247,29 @@ private fun rememberHomeTime(): ZonedDateTime {
 }
 
 @Composable
-private fun homeDate(date: LocalDate): String = date.format(
-    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-        .withLocale(LocalLocale.current.platformLocale),
-)
+private fun HomeSectionHeader(
+    @StringRes title: Int,
+    @StringRes addDescription: Int,
+    onAdd: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(id = title),
+            style = MaterialTheme.typography.titleLarge,
+        )
 
-@Composable
-private fun HomeSectionHeader(@StringRes title: Int) {
-    Text(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        text = stringResource(id = title),
-        style = MaterialTheme.typography.titleLarge,
-    )
+        AppIconButton(
+            icon = Icons.Default.Add,
+            contentDescription = stringResource(id = addDescription),
+            onClick = onAdd,
+        )
+    }
 }
 
 @Composable

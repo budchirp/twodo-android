@@ -4,17 +4,16 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import dev.cankolay.twodo.android.presentation.R
@@ -29,26 +28,22 @@ fun WelcomeView(authUrl: String) {
     val context = LocalContext.current
 
     WelcomeContent(
-        actions =
-            WelcomeActions(
-                onLogin = {
-                    val intent = CustomTabsIntent.Builder().setShowTitle(true).build()
+        onLogin = {
+            val intent = CustomTabsIntent.Builder().setShowTitle(true).build()
 
-                    intent.launchUrl(context, authUrl.toUri())
-                }
-            )
+            intent.launchUrl(context, authUrl.toUri())
+        }
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun WelcomeContent(actions: WelcomeActions) {
+private fun WelcomeContent(onLogin: () -> Unit) {
     OnboardingLayout(
         route = Route.Welcome,
         title = stringResource(id = R.string.welcome),
         description = stringResource(id = R.string.welcome_desc),
         actions = {
-            Button(modifier = Modifier.fillMaxWidth(), onClick = actions.onLogin) {
+            Button(modifier = Modifier.fillMaxWidth(), onClick = onLogin) {
                 Text(text = stringResource(id = R.string.continue_with_trash))
             }
         },
@@ -61,31 +56,22 @@ private fun WelcomeContent(actions: WelcomeActions) {
                             SettingItem(
                                 title = stringResource(id = R.string.feature_1),
                                 description = stringResource(id = R.string.feature_1_desc),
-                                leadingContent = { Icon(icon = Icons.Default.Check) },
+                                leadingContent = { Icon(icon = Icons.Default.Checklist) },
                             ),
                             SettingItem(
                                 title = stringResource(id = R.string.feature_2),
                                 description = stringResource(id = R.string.feature_2_desc),
-                                leadingContent = {
-                                    Icon(
-                                        icon =
-                                            ImageVector.vectorResource(
-                                                id = R.drawable.wand_stars_24px
-                                            )
-                                    )
-                                },
+                                leadingContent = { Icon(icon = Icons.Default.Edit) },
                             ),
                             SettingItem(
                                 title = stringResource(id = R.string.feature_3),
                                 description = stringResource(id = R.string.feature_3_desc),
-                                leadingContent = {
-                                    Icon(
-                                        icon =
-                                            ImageVector.vectorResource(
-                                                id = R.drawable.partner_heart_24px
-                                            )
-                                    )
-                                },
+                                leadingContent = { Icon(icon = Icons.Default.CalendarMonth) },
+                            ),
+                            SettingItem(
+                                title = stringResource(id = R.string.feature_4),
+                                description = stringResource(id = R.string.feature_4_desc),
+                                leadingContent = { Icon(icon = Icons.Default.MonitorHeart) },
                             ),
                         ),
                 )
@@ -93,5 +79,3 @@ private fun WelcomeContent(actions: WelcomeActions) {
         },
     )
 }
-
-internal data class WelcomeActions(val onLogin: () -> Unit)

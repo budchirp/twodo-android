@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.domain.model.api.calendar.CalendarEntryType
 import dev.cankolay.twodo.android.domain.model.api.calendar.FlowLevel
 import dev.cankolay.twodo.android.domain.model.api.calendar.PeriodEvent
@@ -30,14 +29,12 @@ import dev.cankolay.twodo.android.presentation.composable.app.SettingRowSize
 import dev.cankolay.twodo.android.presentation.composable.app.SettingsGroup
 import dev.cankolay.twodo.android.presentation.composable.app.layout.AppBottomSheet
 import dev.cankolay.twodo.android.presentation.viewmodel.calendar.CalendarUiState
-import dev.cankolay.twodo.android.presentation.viewmodel.calendar.canCreate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CalendarEntrySheet(state: CalendarUiState, actions: CalendarActions) {
 
-    val isLoading = state.result == ApiResult.Loading
-    val fields = (state.result as? ApiResult.Failure)?.error?.fieldErrors.orEmpty()
+    val isLoading = state.result.isLoading
 
     AppBottomSheet(
         title =
@@ -66,10 +63,7 @@ internal fun CalendarEntrySheet(state: CalendarUiState, actions: CalendarActions
             item {
                 RadioOptions(
                     modifier = Modifier.padding(horizontal = 16.dp),
-                    items =
-                        CalendarEntryType.entries.filter {
-                            it.canCreate(canTrackPeriods = state.canTrackPeriods)
-                        },
+                    items = state.entryTypes,
                     selected = state.form.type,
                     enabled = !isLoading,
                     label = { stringResource(id = it.label) },
@@ -77,24 +71,9 @@ internal fun CalendarEntrySheet(state: CalendarUiState, actions: CalendarActions
                 )
             }
         item {
-            val event = state.form.type == CalendarEntryType.EVENT
-            val error =
-                when {
-                    event && state.form.submitted && state.form.title.isBlank() ->
-                        stringResource(id = R.string.title_required)
-
-                    event && state.form.titleLength > 1000 ->
-                        stringResource(id = R.string.calendar_title_limit)
-
-                    !event && state.form.notesLength > 1000 ->
-                        stringResource(id = R.string.calendar_notes_limit)
-
-                    else ->
-                        fields
-                            .firstOrNull { it.field == if (event) "title" else "notes" }
-                            ?.messages
-                            ?.joinToString(separator = "\n")
-                }
+            val event = state.form.isEvent
+            val error = state.form.textError?.let { stringResource(it) }
+                ?: state.result.fieldError(if (event) "title" else "notes")
 
             TextField(
                 modifier = Modifier

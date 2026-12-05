@@ -7,6 +7,7 @@ import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.domain.model.api.map
 import dev.cankolay.twodo.android.domain.model.api.task.FieldChange
 import dev.cankolay.twodo.android.domain.model.api.task.Task
+import dev.cankolay.twodo.android.domain.model.api.task.updatedAtInstant
 import dev.cankolay.twodo.android.domain.repository.api.CalendarRepository
 import dev.cankolay.twodo.android.domain.repository.api.TaskRepository
 import kotlinx.coroutines.CancellationException
@@ -52,7 +53,11 @@ constructor(private val service: TaskService, private val calendar: CalendarRepo
         }
 
         return request(
-            block = { service.getAll().map { list -> list.map { it.toDomain() } } },
+            block = {
+                service.getAll().map { list ->
+                    list.map { it.toDomain() }.sortedByDescending { it.updatedAtInstant }
+                }
+            },
             publish = { _tasks.value = it },
         )
     }
@@ -82,7 +87,9 @@ constructor(private val service: TaskService, private val calendar: CalendarRepo
             },
             publish = { task ->
                 calendar.invalidate()
-                _tasks.value = _tasks.value?.let { listOf(task) + it }
+                _tasks.value = _tasks.value?.let { tasks ->
+                    (listOf(task) + tasks).sortedByDescending { it.updatedAtInstant }
+                }
             },
         )
 
@@ -136,7 +143,9 @@ constructor(private val service: TaskService, private val calendar: CalendarRepo
         )
 
     private fun replace(task: Task) {
-        _tasks.value = _tasks.value?.map { if (it.id == task.id) task else it }
+        _tasks.value = _tasks.value
+            ?.map { if (it.id == task.id) task else it }
+            ?.sortedByDescending { it.updatedAtInstant }
     }
 
     private suspend fun <T> request(

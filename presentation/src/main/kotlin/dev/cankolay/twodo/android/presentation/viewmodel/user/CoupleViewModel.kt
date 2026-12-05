@@ -3,16 +3,19 @@ package dev.cankolay.twodo.android.presentation.viewmodel.user
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.cankolay.twodo.android.domain.model.api.ApiResult
-import dev.cankolay.twodo.android.domain.model.api.map
 import dev.cankolay.twodo.android.domain.model.api.user.Couple
 import dev.cankolay.twodo.android.domain.model.api.user.User
+import dev.cankolay.twodo.android.domain.model.application.SessionOwner
 import dev.cankolay.twodo.android.domain.model.application.SessionState
+import dev.cankolay.twodo.android.domain.model.application.sessionOwner
 import dev.cankolay.twodo.android.domain.usecase.api.couple.GetCoupleUseCase
 import dev.cankolay.twodo.android.domain.usecase.api.couple.LeaveCoupleUseCase
 import dev.cankolay.twodo.android.domain.usecase.api.couple.UpdateRelationshipDateUseCase
 import dev.cankolay.twodo.android.domain.usecase.application.session.ObserveSessionUseCase
 import dev.cankolay.twodo.android.domain.usecase.application.session.RefreshSessionUseCase
 import dev.cankolay.twodo.android.presentation.core.BaseViewModel
+import dev.cankolay.twodo.android.presentation.core.OperationState
+import dev.cankolay.twodo.android.presentation.core.toOperationState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -22,13 +25,18 @@ import javax.inject.Inject
 data class CoupleUiState(
     val user: User? = null,
     val couple: Couple? = null,
-    val dateResult: ApiResult<Unit>? = null,
+    val dateResult: OperationState = OperationState.Idle,
     val dateDraft: LocalDate? = null,
-    val hasDateDraft: Boolean = false,
-    val load: ApiResult<Unit>? = null,
-    val result: ApiResult<Unit>? = null,
+    val load: OperationState = OperationState.Idle,
+    val result: OperationState = OperationState.Idle,
     val showLeave: Boolean = false,
-)
+) {
+    val date: LocalDate?
+        get() = when (dateResult) {
+            OperationState.Loading, is OperationState.Failure -> dateDraft
+            else -> couple?.relationshipStartDate
+        }
+}
 
 @HiltViewModel
 class CoupleViewModel @Inject constructor(
@@ -43,20 +51,13 @@ class CoupleViewModel @Inject constructor(
 
     private var loadJob: Job? = null
     private var dateJob: Job? = null
-    private var pendingDate: LocalDate? = null
-    private var owner: Triple<String, String?, List<String>>? = null
+    private var owner: SessionOwner? = null
 
     init {
         viewModelScope.launch {
             observeSession().collect { session ->
                 val user = (session as? SessionState.Active)?.user
-                val nextOwner = user?.let {
-                    Triple(
-                        it.id,
-                        it.couple?.id,
-                        it.couple?.users.orEmpty().map { member -> member.id }.sorted()
-                    )
-                }
+                val nextOwner = user?.sessionOwner
                 if (nextOwner != owner) {
                     loadJob?.cancel()
                     dateJob?.cancel()
@@ -68,17 +69,17 @@ class CoupleViewModel @Inject constructor(
                         is SessionState.Active -> it.copy(
                             user = session.user,
                             couple = session.user.couple,
-                            load = if (it.user == null && it.load == ApiResult.Loading)
-                                ApiResult.Success(data = Unit) else it.load,
+                            load = if (it.user == null && it.load.isLoading)
+                                OperationState.Success else it.load,
                         )
 
-                        is SessionState.Failed -> it.copy(load = ApiResult.Failure(error = session.error))
-                        SessionState.Starting -> CoupleUiState(load = ApiResult.Loading)
+                        is SessionState.Failed -> it.copy(load = OperationState.Failure(error = session.error))
+                        SessionState.Starting -> CoupleUiState(load = OperationState.Loading)
                         SessionState.SignedOut -> CoupleUiState()
                         SessionState.ProfileRequired -> it.copy(
                             user = null,
                             couple = null,
-                            load = null
+                            load = OperationState.Idle
                         )
                     }
                 }
@@ -88,30 +89,31 @@ class CoupleViewModel @Inject constructor(
     }
 
     fun confirm() {
-        if (uiState.value.result == ApiResult.Loading) return
+        if (uiState.value.result.isLoading) return
 
-        _uiState.update { it.copy(showLeave = true, result = null) }
+        _uiState.update { it.copy(showLeave = true, result = OperationState.Idle) }
     }
 
     fun dismiss() {
-        if (uiState.value.result == ApiResult.Loading) return
+        if (uiState.value.result.isLoading) return
 
-        _uiState.update { it.copy(showLeave = false, result = null) }
+        _uiState.update { it.copy(showLeave = false, result = OperationState.Idle) }
     }
 
     fun refresh() {
         if (loadJob?.isActive == true) return
 
-        if (uiState.value.load == ApiResult.Loading) return
+        if (uiState.value.load.isLoading) return
 
-        _uiState.update { it.copy(load = ApiResult.Loading) }
+        _uiState.update { it.copy(load = OperationState.Loading) }
 
         loadJob = viewModelScope.launch {
             val result = getCouple()
             _uiState.update {
                 it.copy(
                     couple = if (result is ApiResult.Success) result.data else it.couple,
-                    load = result.map { })
+                    load = result.toOperationState()
+                )
             }
             if (result is ApiResult.Failure && result.error.statusCode == 403) refreshSession()
         }
@@ -119,9 +121,8 @@ class CoupleViewModel @Inject constructor(
 
     fun updateRelationshipDate(date: LocalDate?) {
         if (dateJob?.isActive == true || date?.isAfter(LocalDate.now()) == true) return
-        pendingDate = date
         _uiState.update {
-            it.copy(dateResult = ApiResult.Loading, dateDraft = date, hasDateDraft = true)
+            it.copy(dateResult = OperationState.Loading, dateDraft = date)
         }
 
         dateJob = viewModelScope.launch {
@@ -129,24 +130,29 @@ class CoupleViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     couple = if (result is ApiResult.Success) result.data else it.couple,
-                    dateResult = result.map { },
-                    hasDateDraft = result !is ApiResult.Success,
+                    dateResult = result.toOperationState(),
+                    dateDraft = if (result is ApiResult.Success) null else it.dateDraft,
                 )
             }
         }
     }
 
-    fun retryDate() = updateRelationshipDate(date = pendingDate)
+    fun retryDate() {
+        val state = uiState.value
+        if (state.dateResult is OperationState.Failure) {
+            updateRelationshipDate(date = state.dateDraft)
+        }
+    }
 
     fun leave() {
-        if (uiState.value.result == ApiResult.Loading) return
+        if (uiState.value.result.isLoading) return
 
-        _uiState.update { it.copy(result = ApiResult.Loading) }
+        _uiState.update { it.copy(result = OperationState.Loading) }
 
         viewModelScope.launch {
             val result = leaveCouple()
 
-            _uiState.update { it.copy(result = result) }
+            _uiState.update { it.copy(result = result.toOperationState()) }
         }
     }
 }

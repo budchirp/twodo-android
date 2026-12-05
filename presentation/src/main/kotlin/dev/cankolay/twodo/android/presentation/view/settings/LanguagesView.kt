@@ -21,21 +21,18 @@ fun LanguagesView() {
 
     LanguagesContent(
         language = currentLanguage,
-        actions =
-            LanguagesActions(
-                onChange = { language ->
-                    AppCompatDelegate.setApplicationLocales(
-                        if (language == "system") LocaleListCompat.getEmptyLocaleList()
-                        else LocaleListCompat.forLanguageTags(language)
-                    )
-                }
-            ),
+        onChange = { language ->
+            AppCompatDelegate.setApplicationLocales(
+                if (language == "system") LocaleListCompat.getEmptyLocaleList()
+                else LocaleListCompat.forLanguageTags(language)
+            )
+        },
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LanguagesContent(language: String, actions: LanguagesActions) {
+private fun LanguagesContent(language: String, onChange: (String) -> Unit) {
     AppLayout(route = Route.Languages) {
         AppLazyColumn {
             item {
@@ -50,11 +47,9 @@ private fun LanguagesContent(language: String, actions: LanguagesActions) {
                             language.contains(value, ignoreCase = true)
                         },
                     label = { language -> stringResource(id = languages.getValue(language)) },
-                    onSelected = actions.onChange,
+                    onSelected = onChange,
                 )
             }
         }
     }
 }
-
-internal data class LanguagesActions(val onChange: (String) -> Unit)

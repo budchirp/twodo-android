@@ -16,12 +16,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.domain.model.api.user.Gender
 import dev.cankolay.twodo.android.presentation.R
 import dev.cankolay.twodo.android.presentation.composable.ErrorCard
 import dev.cankolay.twodo.android.presentation.composable.OnboardingLayout
 import dev.cankolay.twodo.android.presentation.composable.app.RadioOptions
+import dev.cankolay.twodo.android.presentation.core.OperationState
 import dev.cankolay.twodo.android.presentation.form.FormTextField
 import dev.cankolay.twodo.android.presentation.navigation.route.Route
 import dev.cankolay.twodo.android.presentation.viewmodel.user.ProfileSetupUiState
@@ -44,10 +44,10 @@ fun ProfileSetupView(viewModel: ProfileSetupViewModel = hiltViewModel()) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ProfileSetupContent(state: ProfileSetupUiState, actions: ProfileSetupActions) {
+internal fun ProfileSetupContent(state: ProfileSetupUiState, actions: ProfileSetupActions) {
     val form = state.form
 
-    val isLoading = state.load == ApiResult.Loading || state.result == ApiResult.Loading
+    val isLoading = state.load.isLoading || state.result.isLoading
 
     val selectedGender = form.gender.value
 
@@ -68,7 +68,7 @@ private fun ProfileSetupContent(state: ProfileSetupUiState, actions: ProfileSetu
         },
         lazyContent = {
             val load = state.load
-            if (load is ApiResult.Failure) {
+            if (load is OperationState.Failure) {
                 item {
                     ErrorCard(
                         modifier = Modifier.padding(horizontal = 16.dp),
@@ -78,7 +78,7 @@ private fun ProfileSetupContent(state: ProfileSetupUiState, actions: ProfileSetu
                 }
             }
             val result = state.result
-            if (result is ApiResult.Failure) {
+            if (result is OperationState.Failure) {
                 item {
                     ErrorCard(
                         modifier = Modifier.padding(horizontal = 16.dp),

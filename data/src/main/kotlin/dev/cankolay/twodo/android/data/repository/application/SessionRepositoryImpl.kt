@@ -6,6 +6,7 @@ import dev.cankolay.twodo.android.domain.model.api.user.Gender
 import dev.cankolay.twodo.android.domain.model.api.user.User
 import dev.cankolay.twodo.android.domain.model.application.AuthState
 import dev.cankolay.twodo.android.domain.model.application.SessionState
+import dev.cankolay.twodo.android.domain.model.application.sessionOwner
 import dev.cankolay.twodo.android.domain.repository.api.CalendarRepository
 import dev.cankolay.twodo.android.domain.repository.api.CoupleRepository
 import dev.cankolay.twodo.android.domain.repository.api.InviteRepository
@@ -141,8 +142,6 @@ class SessionRepositoryImpl @Inject constructor(
         val result = if (needsInitialization) users.initialize() else users.get()
         currentCoroutineContext().ensureActive()
         when (result) {
-            ApiResult.Loading -> Unit
-
             is ApiResult.Success -> {
                 applyUser(user = result.data)
             }
@@ -161,9 +160,7 @@ class SessionRepositoryImpl @Inject constructor(
         currentCoroutineContext().ensureActive()
         needsInitialization = false
         val previous = _state.value as? SessionState.Active
-        val previousMembers = previous?.user?.couple?.users?.map { it.id }?.toSet()
-        val currentMembers = user.couple?.users?.map { it.id }?.toSet()
-        if (previous != null && (previous.user.couple?.id != user.couple?.id || previousMembers != currentMembers)) {
+        if (previous != null && previous.user.sessionOwner != user.sessionOwner) {
             clearData()
         }
         currentCoroutineContext().ensureActive()

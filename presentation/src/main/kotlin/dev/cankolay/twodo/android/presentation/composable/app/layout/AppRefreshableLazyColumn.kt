@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -13,12 +12,11 @@ import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import dev.cankolay.twodo.android.presentation.composable.app.AppLinearProgressIndicator
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppRefreshableLazyColumn(
+    modifier: Modifier = Modifier,
     isLoading: Boolean,
     onRefresh: () -> Unit,
-    modifier: Modifier = Modifier,
     content: LazyListScope.() -> Unit,
 ) {
     val hasNavigationRail = currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(

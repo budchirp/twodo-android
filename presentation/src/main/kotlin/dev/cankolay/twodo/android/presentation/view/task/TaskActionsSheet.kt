@@ -29,7 +29,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.presentation.R
 import dev.cankolay.twodo.android.presentation.composable.app.AppCard
 import dev.cankolay.twodo.android.presentation.composable.app.AppCardDefaults
@@ -100,7 +99,7 @@ private fun TaskStatusCard(state: TaskUiState, enabled: Boolean, actions: TaskAc
                     choices.forEachIndexed { index, memberId ->
                         SegmentedButton(
                             selected = editor.assignedToUserId.orEmpty() == memberId,
-                            enabled = enabled && state.membersLoad != ApiResult.Loading,
+                            enabled = enabled && !state.membersLoad.isLoading,
                             onClick = { actions.onAssignee(memberId.ifEmpty { null }) },
                             shape =
                                 SegmentedButtonDefaults.itemShape(
@@ -125,7 +124,7 @@ private fun TaskStatusCard(state: TaskUiState, enabled: Boolean, actions: TaskAc
                 }
 
                 val errors =
-                    (editor.save as? ApiResult.Failure)?.error?.fieldErrors.orEmpty().filter {
+                    editor.save.fieldErrors.filter {
                         it.field == "assignedToUserId"
                     }
                 if (errors.isNotEmpty()) {
@@ -191,7 +190,7 @@ private fun TaskDetailsCard(
         }
 
         val errors =
-            (editor.save as? ApiResult.Failure)?.error?.fieldErrors.orEmpty().filter {
+            editor.save.fieldErrors.filter {
                 it.field == "dueDate"
             }
         if (errors.isNotEmpty()) {

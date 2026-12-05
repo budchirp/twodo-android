@@ -12,7 +12,6 @@ import androidx.compose.material.icons.filled.HeartBroken
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.presentation.R
 import dev.cankolay.twodo.android.presentation.composable.ErrorCard
 import dev.cankolay.twodo.android.presentation.composable.app.AppCard
@@ -42,6 +40,7 @@ import dev.cankolay.twodo.android.presentation.composable.app.Icon
 import dev.cankolay.twodo.android.presentation.composable.app.layout.AppLayout
 import dev.cankolay.twodo.android.presentation.composable.app.layout.AppLazyColumn
 import dev.cankolay.twodo.android.presentation.composable.app.rememberDateSettingState
+import dev.cankolay.twodo.android.presentation.core.OperationState
 import dev.cankolay.twodo.android.presentation.navigation.route.Route
 import dev.cankolay.twodo.android.presentation.viewmodel.user.CoupleUiState
 import dev.cankolay.twodo.android.presentation.viewmodel.user.CoupleViewModel
@@ -68,19 +67,19 @@ fun CoupleView(viewModel: CoupleViewModel = hiltViewModel()) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CoupleContent(
+internal fun CoupleContent(
     state: CoupleUiState,
     actions: CoupleActions,
     pickerState: DateSettingState,
 ) {
     AppLayout(route = Route.Couple) {
         AppLinearProgressIndicator(
-            isLoading = state.load == ApiResult.Loading || state.dateResult == ApiResult.Loading
+            isLoading = state.load.isLoading || state.dateResult.isLoading
         )
 
         AppLazyColumn {
             val load = state.load
-            if (load is ApiResult.Failure) {
+            if (load is OperationState.Failure) {
                 item {
                     ErrorCard(
                         modifier = Modifier.padding(horizontal = 16.dp),
@@ -173,18 +172,16 @@ private fun CoupleContent(
                         DateSetting(
                             pickerState = pickerState,
                             title = stringResource(id = R.string.relationship_start_date),
-                            value =
-                                if (state.hasDateDraft) state.dateDraft
-                                else couple.relationshipStartDate,
+                            value = state.date,
                             allowFuture = false,
-                            enabled = state.dateResult != ApiResult.Loading,
+                            enabled = !state.dateResult.isLoading,
                             onChange = actions.onDate,
                         )
                     }
                 }
 
                 val dateResult = state.dateResult
-                if (dateResult is ApiResult.Failure) {
+                if (dateResult is OperationState.Failure) {
                     item {
                         ErrorCard(
                             modifier = Modifier.padding(horizontal = 16.dp),
@@ -193,8 +190,6 @@ private fun CoupleContent(
                         )
                     }
                 }
-
-                item { HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainer) }
 
                 item {
                     Button(
@@ -206,7 +201,7 @@ private fun CoupleContent(
                                 containerColor = MaterialTheme.colorScheme.error,
                                 contentColor = MaterialTheme.colorScheme.onError,
                             ),
-                        enabled = state.result != ApiResult.Loading,
+                        enabled = !state.result.isLoading,
                         onClick = actions.onRequestLeave,
                     ) {
                         Row(
