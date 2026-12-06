@@ -1,6 +1,6 @@
 <div align="center">
     <h1>twodo-android</h1>
-    <h2>A shared to-do list for couples</h2>
+    <h2>TwoDo Android: Android app for TwoDo</h2>
 </div>
 
 <div align="center">

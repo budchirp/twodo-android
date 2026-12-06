@@ -25,12 +25,12 @@ object ApiConstants {
 object EnvironmentApiConstants {
     object Debug {
         const val API_URL = "http://192.168.1.13:8081"
-        const val AUTH_URL = "http://192.168.1.13:3000"
+        const val UNIBYTE_URL = "http://192.168.1.13:3000"
     }
 
     object Release {
         const val API_URL = "https://twodo-api.cankolay.dev"
-        const val AUTH_URL = "https://trash.cankolay.dev"
+        const val UNIBYTE_URL = "https://trash.cankolay.dev"
     }
 }
 

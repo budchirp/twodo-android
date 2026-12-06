@@ -49,7 +49,7 @@ constructor(
     private val logoutSession: LogoutUseCase,
     private val getEnvironment: GetEnvironmentConfigUseCase,
 ) : BaseViewModel<AppUiState>(initialState = AppUiState()) {
-    val authUrl = getEnvironment().authUrl
+    val authUrl = getEnvironment().unibyteUrl
     val isInitialized = observeInitialized()
 
     init {

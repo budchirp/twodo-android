@@ -25,15 +25,15 @@ class EnvironmentConfigRepositoryImpl @Inject constructor(
             EnvironmentType.RELEASE -> EnvironmentApiConstants.Release.API_URL
         }
 
-        val authUrl = when (type) {
-            EnvironmentType.DEBUG -> EnvironmentApiConstants.Debug.AUTH_URL
-            EnvironmentType.RELEASE -> EnvironmentApiConstants.Release.AUTH_URL
+        val unibyteUrl = when (type) {
+            EnvironmentType.DEBUG -> EnvironmentApiConstants.Debug.UNIBYTE_URL
+            EnvironmentType.RELEASE -> EnvironmentApiConstants.Release.UNIBYTE_URL
         }
 
         EnvironmentConfig(
             type = type,
             apiUrl = apiUrl,
-            authUrl = "$authUrl${AuthApiConstants.AUTHORIZE_PATH}?id=${AuthApiConstants.APPLICATION_ID}&permissions=${AuthApiConstants.PERMISSIONS}&callback=${AuthApiConstants.CALLBACK_URI}"
+            unibyteUrl = "$unibyteUrl${AuthApiConstants.AUTHORIZE_PATH}?id=${AuthApiConstants.APPLICATION_ID}&permissions=${AuthApiConstants.PERMISSIONS}&callback=${AuthApiConstants.CALLBACK_URI}"
         )
     }
 

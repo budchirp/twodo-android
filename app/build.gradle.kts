@@ -42,6 +42,21 @@ android {
         versionName = "1.0"
     }
 
+    flavorDimensions += "environment"
+
+    productFlavors {
+        create("development") {
+            dimension = "environment"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+        }
+
+        create("production") {
+            dimension = "environment"
+        }
+    }
+
+
     signingConfigs {
         named("debug") {
             storeFile = rootProject.file("debug.keystore")

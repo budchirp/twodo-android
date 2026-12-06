@@ -8,5 +8,5 @@ enum class EnvironmentType {
 data class EnvironmentConfig(
     val type: EnvironmentType,
     val apiUrl: String,
-    val authUrl: String
+    val unibyteUrl: String
 )
