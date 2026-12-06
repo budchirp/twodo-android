@@ -9,10 +9,6 @@
   <img alt="Issues" src="https://img.shields.io/github/issues/budchirp/twodo?style=for-the-badge&colorA=0b1221&colorB=FBC19D" />
 </div>
 
-## About
-
-TwoDo is a shared space where couples can plan tasks, keep notes, and stay in sync.
-
 ## Features
 
 - **Shared tasks** — create to-dos, set due dates, and check things off together.
