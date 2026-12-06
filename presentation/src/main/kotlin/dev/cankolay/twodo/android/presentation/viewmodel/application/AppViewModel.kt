@@ -3,8 +3,8 @@ package dev.cankolay.twodo.android.presentation.viewmodel.application
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.cankolay.twodo.android.domain.model.api.ApiConstants
 import dev.cankolay.twodo.android.domain.model.application.SessionState
-import dev.cankolay.twodo.android.domain.usecase.application.environment.GetEnvironmentConfigUseCase
 import dev.cankolay.twodo.android.domain.usecase.application.session.AuthenticateUseCase
 import dev.cankolay.twodo.android.domain.usecase.application.session.LogoutUseCase
 import dev.cankolay.twodo.android.domain.usecase.application.session.ObserveSessionInitializedUseCase
@@ -47,9 +47,8 @@ constructor(
     private val refreshSession: RefreshSessionUseCase,
     private val authenticateSession: AuthenticateUseCase,
     private val logoutSession: LogoutUseCase,
-    private val getEnvironment: GetEnvironmentConfigUseCase,
 ) : BaseViewModel<AppUiState>(initialState = AppUiState()) {
-    val authUrl = getEnvironment().unibyteUrl
+    val authUrl = ApiConstants.Environment.UNIBYTE_AUTH_URL
     val isInitialized = observeInitialized()
 
     init {

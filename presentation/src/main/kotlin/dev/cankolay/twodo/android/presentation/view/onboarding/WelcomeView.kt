@@ -44,7 +44,7 @@ private fun WelcomeContent(onLogin: () -> Unit) {
         description = stringResource(id = R.string.welcome_desc),
         actions = {
             Button(modifier = Modifier.fillMaxWidth(), onClick = onLogin) {
-                Text(text = stringResource(id = R.string.continue_with_trash))
+                Text(text = stringResource(id = R.string.continue_with_unibyte))
             }
         },
         lazyContent = {

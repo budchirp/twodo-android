@@ -5,8 +5,8 @@ import android.content.pm.ApplicationInfo
 import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.cankolay.twodo.android.domain.model.api.ApiConstants
 import dev.cankolay.twodo.android.domain.repository.application.AuthStateRepository
-import dev.cankolay.twodo.android.domain.repository.application.EnvironmentConfigRepository
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
@@ -32,12 +32,11 @@ class KtorClient
 constructor(
     @ApplicationContext private val context: Context,
     private val credentials: AuthStateRepository,
-    private val environmentConfigRepository: EnvironmentConfigRepository,
 ) {
     private val client =
         HttpClient(engineFactory = OkHttp) {
             defaultRequest {
-                url(urlString = environmentConfigRepository.get().apiUrl)
+                url(urlString = ApiConstants.Environment.API_URL)
                 contentType(type = ContentType.Application.Json)
             }
 

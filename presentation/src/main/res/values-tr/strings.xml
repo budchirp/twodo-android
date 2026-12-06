@@ -52,8 +52,8 @@
     <string name="select_note">Bir not seçin</string>
     <string name="try_again">Tekrar deneyin</string>
     <string name="sign_out">Çıkış yap</string>
-    <string name="sign_out_desc">Tekrar Trash ile giriş yapmanız gerekecek.</string>
-    <string name="continue_with_trash">Trash ile devam edin</string>
+    <string name="sign_out_desc">Tekrar UniByte ile giriş yapmanız gerekecek.</string>
+    <string name="continue_with_unibyte">UniByte ile devam edin</string>
     <string name="auth_missing_token">Kimlik doğrulama yanıtında token yok</string>
     <string name="title">Başlık</string>
     <string name="title_required">Devam etmek için başlık girin.</string>

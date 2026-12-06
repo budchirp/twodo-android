@@ -30,7 +30,7 @@
 
     <string name="close">Close</string>
     <string name="save">Save</string>
-    <string name="continue_with_trash">Continue with Trash</string>
+    <string name="continue_with_unibyte">Continue with UniByte</string>
     <string name="auth_missing_token">Authentication callback is missing a token</string>
     <string name="title">Title</string>
     <string name="title_required">Enter a title to continue.</string>
@@ -38,7 +38,7 @@
     <string name="delete">Delete</string>
     <string name="try_again">Try again</string>
     <string name="sign_out">Sign out</string>
-    <string name="sign_out_desc">You will need to sign in with Trash again.</string>
+    <string name="sign_out_desc">You will need to sign in with UniByte again.</string>
     <string name="edited_at">Edited at: %1$s</string>
     <string name="username">Username</string>
     <string name="invite">Invite</string>
