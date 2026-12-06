@@ -1,4 +1,4 @@
-name: Build Release APK
+name: Build Production Release APK
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   release:
-    name: Build release APK
+    name: Build production release APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -34,7 +34,7 @@ jobs:
           ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
         run: echo "$ANDROID_SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/release.keystore"
 
-      - name: Build APK
+      - name: Build production release APK
         env:
           ANDROID_STORE_FILE: ${{ runner.temp }}/release.keystore
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
@@ -42,11 +42,11 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleRelease --stacktrace
+          ./gradlew :app:assembleProductionRelease --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: twodo
-          path: app/build/outputs/apk/release/app-release.apk
+          path: app/build/outputs/apk/production/release/app-production-release.apk
           if-no-files-found: error
