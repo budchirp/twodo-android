@@ -26,6 +26,7 @@ TwoDo is a shared space where couples can plan tasks, keep notes, and stay in sy
 ## Screenshots
 
 <p align="center">
+  <img src=".github/screenshots/welcome.jpg" alt="Home" width="240" />
   <img src=".github/screenshots/home.jpg" alt="Home" width="240" />
   <img src=".github/screenshots/calendar.jpg" alt="Calendar" width="240" />
   <img src=".github/screenshots/task.jpg" alt="Task details" width="240" />
