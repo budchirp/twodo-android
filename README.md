@@ -11,12 +11,12 @@
 
 ## Features
 
-- **Shared tasks** — create to-dos, set due dates, and check things off together.
-- **Shared notes** — keep plans, lists, and everyday thoughts in one place.
-- **Shared calendar** — plan events and see what comes next.
-- **Cycle tracking** — log periods and symptoms and view upcoming estimates.
-- **Couple space** — pair your profiles, manage invites, and edit relationship details.
-- **Personalization** — pick a light, dark, or black theme, customize colors, and use the app in two
+- **Shared tasks** - create to-dos, set due dates, and check things off together.
+- **Shared notes** - keep plans, lists, and everyday thoughts in one place.
+- **Shared calendar** - plan events and see what comes next.
+- **Cycle tracking** - log periods and symptoms and view upcoming estimates.
+- **Couple space** - pair your profiles, manage invites, and edit relationship details.
+- **Personalization** - pick a light, dark, or black theme, customize colors, and use the app in two
   languages.
 
 ## Screenshots
