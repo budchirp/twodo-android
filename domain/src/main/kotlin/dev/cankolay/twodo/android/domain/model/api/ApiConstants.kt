@@ -44,8 +44,8 @@ object ApiConstants {
         }
 
         private object Release {
-            const val API_URL = "https://twodo-api.cankolay.dev"
-            const val UNIBYTE_URL = "https://unibyte.dev"
+            const val API_URL = "https://api.twodo.xyz"
+            const val UNIBYTE_URL = "https://unibyte.app"
         }
     }
 }
