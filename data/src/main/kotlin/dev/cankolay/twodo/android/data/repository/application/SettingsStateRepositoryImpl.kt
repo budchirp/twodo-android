@@ -58,7 +58,7 @@ constructor(
         SettingsState(
             theme = runCatching {
                 Theme.valueOf(value = preferences[PreferenceKeys.THEME] ?: default.theme.name)
-            }.getOrDefault(default.theme),
+            }.getOrDefault(defaultValue = default.theme),
 
             isAmoled = preferences[PreferenceKeys.IS_AMOLED] ?: default.isAmoled,
 

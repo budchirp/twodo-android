@@ -26,7 +26,7 @@ object ApiConstants {
     object Auth {
         const val APPLICATION_ID = "8e364c21-9337-4fa7-9820-86f7551bbfc9"
         const val AUTHORIZE_PATH = "/en/authorize"
-        const val PERMISSIONS = "user:read"
+        const val PERMISSIONS = "user:read!"
         const val CALLBACK_URI = "twodo://authenticate"
     }
 
