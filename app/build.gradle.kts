@@ -27,7 +27,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.cankolay.app.android"
+        applicationId = "dev.cankolay.twodo.android"
 
         minSdk =
             libs.versions.minSdk
@@ -56,7 +56,6 @@ android {
         }
     }
 
-
     signingConfigs {
         named("debug") {
             storeFile = rootProject.file("debug.keystore")
@@ -71,6 +70,11 @@ android {
                 storePassword = signingStorePassword
                 keyAlias = signingKeyAlias
                 keyPassword = signingKeyPassword
+            } else {
+                storeFile = rootProject.file("debug.keystore")
+                storePassword = "android"
+                keyAlias = "android"
+                keyPassword = "android"
             }
         }
     }
