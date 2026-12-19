@@ -1,7 +1,7 @@
 package dev.cankolay.twodo.android.data.repository.api
 
-import dev.cankolay.twodo.android.data.api.model.response.overview.toDomain
-import dev.cankolay.twodo.android.data.api.service.OverviewService
+import dev.cankolay.twodo.android.data.network.model.response.overview.toDomain
+import dev.cankolay.twodo.android.data.network.service.OverviewService
 import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.domain.model.api.map
 import dev.cankolay.twodo.android.domain.model.api.overview.Overview

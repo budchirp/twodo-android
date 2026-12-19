@@ -1,7 +1,7 @@
 package dev.cankolay.twodo.android.data.repository.api
 
-import dev.cankolay.twodo.android.data.api.model.response.user.toDomain
-import dev.cankolay.twodo.android.data.api.service.CoupleService
+import dev.cankolay.twodo.android.data.network.model.response.user.toDomain
+import dev.cankolay.twodo.android.data.network.service.CoupleService
 import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.domain.model.api.map
 import dev.cankolay.twodo.android.domain.repository.api.CoupleRepository

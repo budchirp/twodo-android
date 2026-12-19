@@ -1,8 +1,8 @@
 package dev.cankolay.twodo.android.data.repository.api
 
-import dev.cankolay.twodo.android.data.api.model.request.calendar.toDto
-import dev.cankolay.twodo.android.data.api.model.response.calendar.toDomain
-import dev.cankolay.twodo.android.data.api.service.CalendarService
+import dev.cankolay.twodo.android.data.network.model.request.calendar.toDto
+import dev.cankolay.twodo.android.data.network.model.response.calendar.toDomain
+import dev.cankolay.twodo.android.data.network.service.CalendarService
 import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.domain.model.api.calendar.CalendarData
 import dev.cankolay.twodo.android.domain.model.api.calendar.CalendarEntry

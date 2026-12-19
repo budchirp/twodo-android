@@ -1,8 +1,8 @@
 package dev.cankolay.twodo.android.data.repository.api
 
-import dev.cankolay.twodo.android.data.api.model.request.task.CreateTaskRequestDto
-import dev.cankolay.twodo.android.data.api.model.response.task.toDomain
-import dev.cankolay.twodo.android.data.api.service.TaskService
+import dev.cankolay.twodo.android.data.network.model.request.task.CreateTaskRequestDto
+import dev.cankolay.twodo.android.data.network.model.response.task.toDomain
+import dev.cankolay.twodo.android.data.network.service.TaskService
 import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.domain.model.api.map
 import dev.cankolay.twodo.android.domain.model.api.task.FieldChange

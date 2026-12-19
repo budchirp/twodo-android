@@ -1,9 +1,9 @@
 package dev.cankolay.twodo.android.data.repository.api
 
-import dev.cankolay.twodo.android.data.api.model.request.note.CreateNoteRequestDto
-import dev.cankolay.twodo.android.data.api.model.request.note.UpdateNoteRequestDto
-import dev.cankolay.twodo.android.data.api.model.response.note.toDomain
-import dev.cankolay.twodo.android.data.api.service.NoteService
+import dev.cankolay.twodo.android.data.network.model.request.note.CreateNoteRequestDto
+import dev.cankolay.twodo.android.data.network.model.request.note.UpdateNoteRequestDto
+import dev.cankolay.twodo.android.data.network.model.response.note.toDomain
+import dev.cankolay.twodo.android.data.network.service.NoteService
 import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.domain.model.api.map
 import dev.cankolay.twodo.android.domain.model.api.note.Note

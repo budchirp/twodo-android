@@ -1,8 +1,8 @@
 package dev.cankolay.twodo.android.data.repository.api
 
-import dev.cankolay.twodo.android.data.api.model.request.invite.CreateInviteRequestDto
-import dev.cankolay.twodo.android.data.api.model.response.invite.toDomain
-import dev.cankolay.twodo.android.data.api.service.InviteService
+import dev.cankolay.twodo.android.data.network.model.request.invite.CreateInviteRequestDto
+import dev.cankolay.twodo.android.data.network.model.response.invite.toDomain
+import dev.cankolay.twodo.android.data.network.service.InviteService
 import dev.cankolay.twodo.android.domain.model.api.ApiResult
 import dev.cankolay.twodo.android.domain.model.api.invite.Invite
 import dev.cankolay.twodo.android.domain.model.api.invite.InviteAction

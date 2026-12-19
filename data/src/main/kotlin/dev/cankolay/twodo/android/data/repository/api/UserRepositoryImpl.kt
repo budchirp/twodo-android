@@ -1,8 +1,8 @@
 package dev.cankolay.twodo.android.data.repository.api
 
-import dev.cankolay.twodo.android.data.api.model.request.user.UpdateProfileRequestDto
-import dev.cankolay.twodo.android.data.api.model.response.user.toDomain
-import dev.cankolay.twodo.android.data.api.service.UserService
+import dev.cankolay.twodo.android.data.network.model.request.user.UpdateProfileRequestDto
+import dev.cankolay.twodo.android.data.network.model.response.user.toDomain
+import dev.cankolay.twodo.android.data.network.service.UserService
 import dev.cankolay.twodo.android.domain.model.api.map
 import dev.cankolay.twodo.android.domain.model.api.user.Gender
 import dev.cankolay.twodo.android.domain.repository.api.UserRepository
