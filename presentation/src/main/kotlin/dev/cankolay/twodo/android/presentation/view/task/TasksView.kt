@@ -138,10 +138,8 @@ private fun LazyListScope.tasksList(state: TasksUiState, actions: TasksActions) 
     if (tasks != null) {
         item {
             if (tasks.isEmpty()) {
-                SettingCard(
+                TasksEmptyCard(
                     modifier = Modifier.padding(horizontal = 16.dp),
-                    title = stringResource(id = R.string.tasks_empty_title),
-                    description = stringResource(id = R.string.tasks_empty_description),
                     onClick = actions.onCreate,
                 )
             } else {
@@ -157,6 +155,16 @@ private fun LazyListScope.tasksList(state: TasksUiState, actions: TasksActions) 
             }
         }
     }
+}
+
+@Composable
+internal fun TasksEmptyCard(modifier: Modifier = Modifier, onClick: () -> Unit) {
+    SettingCard(
+        modifier = modifier,
+        title = stringResource(id = R.string.tasks_empty_title),
+        description = stringResource(id = R.string.tasks_empty_description),
+        onClick = onClick,
+    )
 }
 
 @Composable

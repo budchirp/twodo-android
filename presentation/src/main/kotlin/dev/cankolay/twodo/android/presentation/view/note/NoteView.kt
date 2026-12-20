@@ -212,7 +212,6 @@ private fun NoteEditorContent(state: NoteEditorUiState, layout: NoteLayout, acti
                                 ErrorCard(
                                     modifier = Modifier.padding(horizontal = 16.dp),
                                     error = save.error.message,
-                                    onRefresh = actions.onSave,
                                 )
                             }
 

@@ -45,7 +45,6 @@ internal fun CalendarEntrySheet(state: CalendarUiState, actions: CalendarActions
             ),
         onDismiss = actions.onDismiss,
         result = state.result,
-        onRefresh = actions.onSave,
         actions = {
             if (state.form.editing)
                 TextButton(onClick = actions.onAskDelete, enabled = !isLoading) {

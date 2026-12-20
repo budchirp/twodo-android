@@ -28,7 +28,6 @@ internal fun InvitePartnerSheet(
         title = stringResource(id = R.string.invite_partner),
         onDismiss = actions.onDismissSheet,
         result = result,
-        onRefresh = actions.onInvite,
         actions = {
             Button(
                 enabled = username.value.isNotBlank() && !isLoading,

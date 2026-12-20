@@ -33,7 +33,6 @@ import dev.cankolay.twodo.android.domain.model.api.task.Task
 import dev.cankolay.twodo.android.presentation.R
 import dev.cankolay.twodo.android.presentation.composable.ErrorCard
 import dev.cankolay.twodo.android.presentation.composable.app.AppIconButton
-import dev.cankolay.twodo.android.presentation.composable.app.SettingRow
 import dev.cankolay.twodo.android.presentation.composable.app.layout.AppLayout
 import dev.cankolay.twodo.android.presentation.composable.app.layout.AppRefreshableLazyColumn
 import dev.cankolay.twodo.android.presentation.core.OperationState
@@ -42,6 +41,7 @@ import dev.cankolay.twodo.android.presentation.view.note.NotesActions
 import dev.cankolay.twodo.android.presentation.view.note.notesList
 import dev.cankolay.twodo.android.presentation.view.task.TaskGrid
 import dev.cankolay.twodo.android.presentation.view.task.TaskItemActions
+import dev.cankolay.twodo.android.presentation.view.task.TasksEmptyCard
 import dev.cankolay.twodo.android.presentation.viewmodel.home.OverviewUiState
 import dev.cankolay.twodo.android.presentation.viewmodel.home.OverviewViewModel
 import kotlinx.coroutines.awaitCancellation
@@ -166,8 +166,8 @@ internal fun HomeContent(
 
                 item {
                     if (overview.lastTasks.isEmpty()) {
-                        SettingRow(
-                            title = stringResource(id = R.string.tasks_empty_title),
+                        TasksEmptyCard(
+                            modifier = Modifier.padding(horizontal = 16.dp),
                             onClick = { actions.onNavigate(Route.Task()) },
                         )
                     } else {
@@ -182,11 +182,13 @@ internal fun HomeContent(
                     }
                 }
 
-                item {
-                    HomeSectionLink(
-                        description = R.string.go_to_all_tasks,
-                        onClick = { actions.onNavigate(Route.Tasks) },
-                    )
+                if (overview.lastTasks.isNotEmpty()) {
+                    item {
+                        HomeSectionLink(
+                            description = R.string.go_to_all_tasks,
+                            onClick = { actions.onNavigate(Route.Tasks) },
+                        )
+                    }
                 }
 
                 item {
@@ -201,21 +203,25 @@ internal fun HomeContent(
                     )
                 }
 
+                val recentNotes = overview.notes.recentlyUpdated.take(3)
+
                 notesList(
-                    notes = overview.notes.recentlyUpdated.take(3),
+                    notes = recentNotes,
                     load = OperationState.Idle,
                     actions = NotesActions(
                         onRefresh = actions.onRefresh,
-                        onCreateClick = { actions.onNavigate(Route.Notes) },
+                        onCreateClick = { actions.onNavigate(Route.CreateNote) },
                         onNoteClick = actions.onNoteClick,
                     ),
                 )
 
-                item {
-                    HomeSectionLink(
-                        description = R.string.go_to_all_notes,
-                        onClick = { actions.onNavigate(Route.Notes) },
-                    )
+                if (recentNotes.isNotEmpty()) {
+                    item {
+                        HomeSectionLink(
+                            description = R.string.go_to_all_notes,
+                            onClick = { actions.onNavigate(Route.Notes) },
+                        )
+                    }
                 }
             }
         }

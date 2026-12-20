@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,8 +21,8 @@ import dev.cankolay.twodo.android.domain.model.api.note.Note
 import dev.cankolay.twodo.android.presentation.R
 import dev.cankolay.twodo.android.presentation.composable.ErrorCard
 import dev.cankolay.twodo.android.presentation.composable.app.AppIconButton
-import dev.cankolay.twodo.android.presentation.composable.app.Icon
 import dev.cankolay.twodo.android.presentation.composable.app.ItemTransition
+import dev.cankolay.twodo.android.presentation.composable.app.SettingCard
 import dev.cankolay.twodo.android.presentation.composable.app.SettingRow
 import dev.cankolay.twodo.android.presentation.composable.app.layout.AppLayout
 import dev.cankolay.twodo.android.presentation.composable.app.layout.AppRefreshableLazyColumn
@@ -109,9 +108,10 @@ internal fun LazyListScope.notesList(
     if (notes != null) {
         if (notes.isEmpty()) {
             item {
-                SettingRow(
+                SettingCard(
+                    modifier = Modifier.padding(horizontal = 16.dp),
                     title = stringResource(id = R.string.notes_empty_title),
-                    leadingContent = { Icon(icon = Icons.Default.Edit) },
+                    description = stringResource(id = R.string.notes_empty_desc),
                     onClick = actions.onCreateClick,
                 )
             }

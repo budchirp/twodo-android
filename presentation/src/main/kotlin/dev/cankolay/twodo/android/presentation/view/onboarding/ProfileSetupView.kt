@@ -83,7 +83,6 @@ internal fun ProfileSetupContent(state: ProfileSetupUiState, actions: ProfileSet
                     ErrorCard(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         error = result.error.message,
-                        onRefresh = actions.onSubmit,
                     )
                 }
             }

@@ -146,7 +146,6 @@ private fun TaskEditorContent(state: TaskUiState, layout: TaskLayout, actions: T
                     ErrorCard(
                         modifier = inset,
                         error = save.error.message,
-                        onRefresh = actions.onSave,
                     )
                 }
             }
